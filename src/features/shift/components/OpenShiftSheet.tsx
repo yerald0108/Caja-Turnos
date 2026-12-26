@@ -1,0 +1,157 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Alert, StyleSheet, View } from 'react-native';
+import { AppSheet, type AppSheetHandle } from '@/components/sheet/AppSheet';
+import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/TextField';
+import { reconcile } from '@/domain/cash-reconciliation';
+import { hasErrorCode } from '@/domain/errors';
+import type { Shift } from '@/domain/models/shift';
+import { isMoneyInput, parseMoneyInput } from '@/domain/money';
+import {
+  openShiftSchema,
+  type OpenShiftFormValues,
+} from '@/features/shift/schemas/open-shift.schema';
+import { useShiftStore } from '@/features/shift/store/shift.store';
+import { formatCurrency } from '@/lib/format';
+import { haptics } from '@/lib/haptics';
+import { loadOpeningContext, openShift } from '@/services/shift.service';
+import { spacing } from '@/theme';
+import { ReconciliationBadge } from './ReconciliationBadge';
+
+type Props = {
+  sheetRef: RefObject<AppSheetHandle | null>;
+};
+
+export function OpenShiftSheet({ sheetRef }: Props) {
+  const openedShift = useRef<Shift | null>(null);
+
+  return (
+    <AppSheet
+      ref={sheetRef}
+      title="Abrir turno"
+      onDismiss={() => {
+        // El turno se publica al terminar de cerrar la hoja, para que la pantalla no cambie con la hoja a medias.
+        if (openedShift.current) {
+          useShiftStore.getState().setShift(openedShift.current);
+          openedShift.current = null;
+        }
+      }}
+    >
+      <OpenShiftForm
+        onOpened={(shift) => {
+          openedShift.current = shift;
+          sheetRef.current?.dismiss();
+        }}
+      />
+    </AppSheet>
+  );
+}
+
+function OpenShiftForm({ onOpened }: { onOpened: (shift: Shift) => void }) {
+  const [previousClosing, setPreviousClosing] = useState<number | null>(null);
+
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    formState: { isSubmitting },
+  } = useForm<OpenShiftFormValues>({
+    resolver: zodResolver(openShiftSchema),
+    defaultValues: { openingCash: '' },
+  });
+
+  const typed = useWatch({ control, name: 'openingCash' });
+  const typedAmount = isMoneyInput(typed) ? parseMoneyInput(typed) : null;
+  const reconciliation =
+    previousClosing !== null && typedAmount !== null
+      ? reconcile(previousClosing, typedAmount)
+      : null;
+
+  useEffect(() => {
+    let cancelled = false;
+    loadOpeningContext()
+      .then((context) => {
+        if (!cancelled) {
+          setPreviousClosing(context.previousClosingCash);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const onSubmit = handleSubmit(async (values) => {
+    try {
+      const shift = await openShift(parseMoneyInput(values.openingCash) ?? 0);
+      haptics.success();
+      onOpened(shift);
+    } catch (error: unknown) {
+      if (hasErrorCode(error, 'SHIFT_ALREADY_OPEN')) {
+        await useShiftStore.getState().load();
+        Alert.alert('Ya hay un turno abierto', 'Se actualizó la pantalla con el turno actual.');
+        return;
+      }
+      haptics.error();
+      Alert.alert(
+        'No se pudo abrir el turno',
+        error instanceof Error ? error.message : 'Intenta de nuevo.',
+      );
+    }
+  });
+
+  return (
+    <View style={styles.form}>
+      <Controller
+        control={control}
+        name="openingCash"
+        render={({ field: { value, onChange, onBlur }, fieldState: { error } }) => (
+          <TextField
+            inSheet
+            label="Dinero en caja"
+            placeholder="0"
+            value={value}
+            onChangeText={onChange}
+            onBlur={onBlur}
+            error={error?.message}
+            keyboardType="number-pad"
+            suffix="CUP"
+            hint="El efectivo con el que empiezas el turno"
+          />
+        )}
+      />
+
+      {previousClosing !== null ? (
+        <Button
+          label={`Usar cierre anterior · ${formatCurrency(previousClosing)}`}
+          variant="secondary"
+          size="md"
+          onPress={() =>
+            setValue('openingCash', String(previousClosing), {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+        />
+      ) : null}
+
+      {reconciliation ? (
+        <ReconciliationBadge reconciliation={reconciliation} context="opening" />
+      ) : null}
+
+      <Button
+        label="Abrir turno"
+        loading={isSubmitting}
+        onPress={() => {
+          void onSubmit();
+        }}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  form: { gap: spacing.lg },
+});

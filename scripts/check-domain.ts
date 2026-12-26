@@ -1,0 +1,424 @@
+import { BILL_DENOMINATIONS } from '../src/constants/denominations';
+import { calculateChange, suggestCashAmounts } from '../src/domain/change';
+import { parseHeldSalePayload } from '../src/domain/models/held-sale';
+import { formatDayLabel, formatElapsed } from '../src/lib/date';
+import { adjustCount, emptyCounts, fromCountRows, setCount, toCountRows, totalOfCounts } from '../src/domain/cash-count';
+import { expectedCash, reconcile, statusFromDifference } from '../src/domain/cash-reconciliation';
+import { isMoneyInput, milliToMoney, parseMoneyInput } from '../src/domain/money';
+import { isBelowCost, lineTotal, presentationProfitMilli } from '../src/domain/pricing';
+import { marginPercent } from '../src/domain/profit';
+import { parseQuantityInput, quantityToInput } from '../src/domain/quantity';
+import { findStockShortages, priceCart, type CartLineInput } from '../src/domain/sale-totals';
+import { buildShiftSummary } from '../src/domain/shift-summary';
+import { costPerBaseFromPurchase, stockInPresentation, toBaseQuantity } from '../src/domain/units';
+import { formatCurrency, formatMoney, formatPercent, formatQuantity } from '../src/lib/format';
+import { normalizeText, uniqueCategories } from '../src/lib/text';
+import { stockLevel, withRunningBalance } from '../src/domain/inventory';
+import { compareMetric, compareShifts } from '../src/domain/shift-comparison';
+import {
+  shareOfMax,
+  splitStockEvents,
+  stockEventCostMilli,
+  wasteTotalCost,
+} from '../src/domain/shift-report';
+import { parseStockPolicy } from '../src/constants/stock-policy';
+import {
+  REQUIRED_TABLES,
+  autoBackupFileName,
+  backupFileName,
+  checkSchemaVersion,
+  hasSqliteHeader,
+  missingTables,
+  parseAutoBackupTime,
+} from '../src/domain/backup';
+
+let failures = 0;
+
+function check(name: string, actual: unknown, expected: unknown): void {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  console.log(`${ok ? 'OK    ' : 'FALLA '} ${name}`);
+  if (!ok) {
+    failures += 1;
+    console.log('       esperado:', expected);
+    console.log('       recibido:', actual);
+  }
+}
+
+const NBSP = '\u00A0';
+
+// ---------- Aceite: unidad base = onza ----------
+// Libra = 16 onzas. Cuesta 40 CUP la libra (2,5 CUP la onza). Se vende: onza 8, libra 120.
+const oilCost = costPerBaseFromPurchase(40, 16000);
+check('Aceite: costo por onza (milésimas de CUP)', oilCost, 2500);
+check('Aceite: 1,5 libras equivalen a 24 onzas', toBaseQuantity(16000, 1500), 24000);
+check('Aceite: 1,5 libras a 120 cuestan', lineTotal(120, 1500), 180);
+check('Aceite: ganancia por libra (milésimas)', presentationProfitMilli(120, 16000, oilCost), 80000);
+check('Aceite: ganancia por onza suelta (milésimas)', presentationProfitMilli(8, 1000, oilCost), 5500);
+check('Aceite: ganancia por onza para mostrar', milliToMoney(presentationProfitMilli(8, 1000, oilCost)), 6);
+check('Aceite: vender la libra a 30 es perder dinero', isBelowCost(30, 16000, oilCost), true);
+check('Aceite: 40 onzas son 2,5 libras', stockInPresentation(40000, 16000), 2500);
+
+const oilLines: CartLineInput[] = [
+  {
+    productId: 'aceite',
+    presentationId: 'libra',
+    productName: 'Aceite',
+    presentationName: 'Libra',
+    quantityMilli: 1000,
+    unitPrice: 120,
+    presentationBaseMilli: 16000,
+    costPerBaseMilli: oilCost,
+  },
+  {
+    productId: 'aceite',
+    presentationId: 'onza',
+    productName: 'Aceite',
+    presentationName: 'Onza',
+    quantityMilli: 3000,
+    unitPrice: 8,
+    presentationBaseMilli: 1000,
+    costPerBaseMilli: oilCost,
+  },
+];
+const oilCart = priceCart(oilLines);
+check('Venta 1 libra + 3 onzas: total', oilCart.total, 144);
+check('Venta 1 libra + 3 onzas: costo exacto (40 + 7,5)', oilCart.totalCostMilli, 47500);
+check('Venta 1 libra + 3 onzas: ganancia exacta (milésimas)', oilCart.profitMilli, 96500);
+check(
+  'Venta 1 libra + 3 onzas: se descuentan 19 onzas',
+  oilCart.lines.reduce((sum, line) => sum + line.baseQuantityMilli, 0),
+  19000,
+);
+check(
+  'Stock de 15 onzas no alcanza para 19',
+  findStockShortages(oilCart.lines, new Map([['aceite', 15000]])).map((s) => s.requiredMilli),
+  [19000],
+);
+check(
+  'Stock de 30 onzas sí alcanza',
+  findStockShortages(oilCart.lines, new Map([['aceite', 30000]])),
+  [],
+);
+
+// ---------- Acumulación: el costo ya no se infla ----------
+const singleOunce = priceCart([
+  {
+    productId: 'aceite',
+    presentationId: 'onza',
+    productName: 'Aceite',
+    presentationName: 'Onza',
+    quantityMilli: 1000,
+    unitPrice: 8,
+    presentationBaseMilli: 1000,
+    costPerBaseMilli: oilCost,
+  },
+]);
+check('1 onza: costo exacto (milésimas)', singleOunce.totalCostMilli, 2500);
+check(
+  '100 ventas de 1 onza: costo acumulado en pesos',
+  milliToMoney(singleOunce.totalCostMilli * 100),
+  250,
+);
+
+// ---------- Cigarro: unidad base = unidad ----------
+// Cajetilla = 20 sueltos. Cuesta 15 CUP cada uno. Se vende: suelto 25, cajetilla 400.
+const cigarCost = 15000;
+const cigarCart = priceCart([
+  {
+    productId: 'cigarro',
+    presentationId: 'cajetilla',
+    productName: 'Cigarro',
+    presentationName: 'Cajetilla',
+    quantityMilli: 1000,
+    unitPrice: 400,
+    presentationBaseMilli: 20000,
+    costPerBaseMilli: cigarCost,
+  },
+  {
+    productId: 'cigarro',
+    presentationId: 'suelto',
+    productName: 'Cigarro',
+    presentationName: 'Suelto',
+    quantityMilli: 5000,
+    unitPrice: 25,
+    presentationBaseMilli: 1000,
+    costPerBaseMilli: cigarCost,
+  },
+]);
+check('Cigarro: 1 cajetilla + 5 sueltos, total', cigarCart.total, 525);
+check('Cigarro: costo de 25 unidades (milésimas)', cigarCart.totalCostMilli, 375000);
+check('Cigarro: ganancia (milésimas)', cigarCart.profitMilli, 150000);
+check('Cigarro: compra de 10 cajetillas son 200 unidades', toBaseQuantity(20000, 10000), 200000);
+check(
+  'Margen 150 sobre 525',
+  marginPercent(milliToMoney(cigarCart.profitMilli), cigarCart.total),
+  28.6,
+);
+
+// ---------- Entrada de texto ----------
+check('Cantidad "1,5"', parseQuantityInput('1,5'), 1500);
+check('Cantidad "1.25"', parseQuantityInput('1.25'), 1250);
+check('Cantidad "0,5"', parseQuantityInput('0,5'), 500);
+check('Cantidad ",5"', parseQuantityInput(',5'), 500);
+check('Cantidad "12"', parseQuantityInput('12'), 12000);
+check('Cantidad con 4 decimales no es válida', parseQuantityInput('1,2345'), null);
+check('Cantidad con letras no es válida', parseQuantityInput('abc'), null);
+check('Cantidad vacía no es válida', parseQuantityInput(''), null);
+check('Dinero "1 250"', parseMoneyInput('1 250'), 1250);
+check('Dinero vacío', parseMoneyInput(''), null);
+
+// ---------- Vuelto ----------
+check('Vuelto de 2000 para 1250', calculateChange(1250, 2000), { ok: true, change: 750 });
+check('Paga justo', calculateChange(1250, 1250), { ok: true, change: 0 });
+check('Paga de menos', calculateChange(1250, 1000), { ok: false, missing: 250 });
+
+// ---------- Contador de billetes ----------
+check('Hay 14 denominaciones', BILL_DENOMINATIONS.length, 14);
+let counts = emptyCounts();
+counts = setCount(counts, 500, 2);
+counts = setCount(counts, 100, 1);
+counts = setCount(counts, 20, 3);
+counts = adjustCount(counts, 3, 1);
+check('Contador: 2x500 + 1x100 + 3x20 + 1x3', totalOfCounts(counts), 1163);
+check('Contador no baja de cero', totalOfCounts(adjustCount(emptyCounts(), 5, -1)), 0);
+check('Contador: filas para guardar', toCountRows(counts).length, 4);
+check('Contador: ida y vuelta por filas', totalOfCounts(fromCountRows(toCountRows(counts))), 1163);
+
+// ---------- Arqueo ----------
+check('Efectivo esperado', expectedCash({ openingCash: 5000, cashSales: 3200, cashIn: 500, cashOut: 1000 }), 7700);
+check('Caja cuadra', reconcile(1163, 1163), { status: 'balanced', difference: 0, amount: 0 });
+check('Caja con faltante', reconcile(1163, 1100), { status: 'short', difference: -63, amount: 63 });
+check('Caja con sobrante', reconcile(1163, 1200), { status: 'over', difference: 37, amount: 37 });
+
+// ---------- Resumen del turno ----------
+const summary = buildShiftSummary({
+  openingCash: 5000,
+  sales: [
+    { status: 'completed', paymentMethod: 'cash', total: 144, totalCostMilli: 47500 },
+    { status: 'completed', paymentMethod: 'transfer', total: 425, totalCostMilli: 375000 },
+    { status: 'voided', paymentMethod: 'cash', total: 300, totalCostMilli: 100000 },
+  ],
+  cashMovements: [{ direction: 'out', amount: 200 }],
+  wastes: [{ quantityMilli: -2000, costPerBaseMilli: 2500 }],
+});
+check('Resumen: ventas completadas', summary.salesCount, 2);
+check('Resumen: ventas anuladas', summary.voidedCount, 1);
+check('Resumen: total vendido (sin anuladas)', summary.salesTotal, 569);
+check('Resumen: efectivo / transferencia', [summary.cashSales, summary.transferSales], [144, 425]);
+check('Resumen: costo de lo vendido (422,5 redondeado una vez)', summary.costOfSales, 423);
+check('Resumen: ganancia bruta', summary.grossProfit, 146);
+check('Resumen: mermas', summary.wasteCost, 5);
+check('Resumen: ganancia neta', summary.netProfit, 141);
+check('Resumen: efectivo esperado en caja', summary.expectedCash, 4944);
+
+// ---------- Formato ----------
+check('Formato de dinero', formatMoney(1250), `1${NBSP}250`);
+check('Formato de dinero negativo', formatMoney(-63), '-63');
+check('Formato con moneda', formatCurrency(1250), `1${NBSP}250${NBSP}CUP`);
+check('Formato de cantidad 1500', formatQuantity(1500), '1,5');
+check('Formato de cantidad 24000', formatQuantity(24000), '24');
+check('Formato de cantidad 250', formatQuantity(250), '0,25');
+
+// ---------- Ayudas del formulario de productos ----------
+check('Campo de cantidad 1500', quantityToInput(1500), '1,5');
+check('Campo de cantidad 16000', quantityToInput(16000), '16');
+check('Campo de cantidad 250', quantityToInput(250), '0,25');
+check('Campo de cantidad 0', quantityToInput(0), '0');
+check('Precio "12,5" no es válido', isMoneyInput('12,5'), false);
+check('Precio "1 250" es válido', isMoneyInput('1 250'), true);
+check('Precio vacío no es válido', isMoneyInput(''), false);
+check('Porcentaje', formatPercent(28.6), '28,6%');
+check('Búsqueda ignora tildes y mayúsculas', normalizeText('  ACEÍTE '), 'aceite');
+check(
+  'Categorías sin repetidos',
+  uniqueCategories(['Aceite', 'aceite', null, ' Granos ']),
+  ['Aceite', 'Granos'],
+);
+
+// ---------- Cobro y ventas pausadas ----------
+check('Pago rápido para 144', suggestCashAmounts(144), [144, 200, 500, 1000]);
+check('Pago rápido para 1250', suggestCashAmounts(1250), [1250, 2000, 5000, 10000]);
+check('Pago rápido cuando ningún billete alcanza', suggestCashAmounts(30000), [30000]);
+check('Tiempo: recién pausada', formatElapsed(0, 30_000), 'Ahora');
+check('Tiempo: 5 minutos', formatElapsed(0, 5 * 60_000), '5 min');
+check('Tiempo: 1 hora 5 minutos', formatElapsed(0, 65 * 60_000), '1 h 5 min');
+check('Tiempo: 2 horas justas', formatElapsed(0, 120 * 60_000), '2 h');
+check(
+  'Venta pausada válida',
+  parseHeldSalePayload(
+    JSON.stringify({
+      lines: [{ presentationId: 'a', quantityMilli: 1500 }],
+      paymentMethod: 'cash',
+      cashReceivedText: '',
+    }),
+  )?.lines.length,
+  1,
+);
+check('Venta pausada dañada', parseHeldSalePayload('{"lines":5}'), null);
+check('Venta pausada con texto roto', parseHeldSalePayload('no es json'), null);
+
+// ---------- Corrección de ventas ----------
+const legacyPayload = parseHeldSalePayload(
+  JSON.stringify({
+    lines: [{ presentationId: 'a', quantityMilli: 1000 }],
+    paymentMethod: 'cash',
+    cashReceivedText: '',
+  }),
+);
+check('Venta pausada antigua (sin corrección) sigue válida', legacyPayload?.correction, null);
+
+const correctionPayload = parseHeldSalePayload(
+  JSON.stringify({
+    lines: [{ presentationId: 'a', quantityMilli: 1000 }],
+    paymentMethod: 'transfer',
+    cashReceivedText: '',
+    correction: { saleId: 'venta-1', number: 3, creditByProduct: { aceite: 19000 } },
+  }),
+);
+check('Venta pausada con corrección: número', correctionPayload?.correction?.number, 3);
+check(
+  'Venta pausada con corrección: crédito de stock',
+  correctionPayload?.correction?.creditByProduct['aceite'],
+  19000,
+);
+check(
+  'Corrección con datos incompletos se rechaza',
+  parseHeldSalePayload(
+    JSON.stringify({
+      lines: [],
+      paymentMethod: 'cash',
+      cashReceivedText: '',
+      correction: { saleId: 'venta-1' },
+    }),
+  ),
+  null,
+);
+
+// ---------- Inventario ----------
+check('Stock agotado', stockLevel(0, 5000), 'out');
+check('Stock bajo en el mínimo', stockLevel(5000, 5000), 'low');
+check('Stock bajo por debajo del mínimo', stockLevel(3000, 5000), 'low');
+check('Stock normal', stockLevel(6000, 5000), 'ok');
+check('Sin mínimo configurado nunca es bajo', stockLevel(1000, 0), 'ok');
+check(
+  'Historial: saldo después de cada movimiento',
+  withRunningBalance([{ quantityMilli: -19000 }, { quantityMilli: 160000 }], 141000).map(
+    (entry) => entry.balanceAfterMilli,
+  ),
+  [141000, 160000],
+);
+check('Compra de 10 cajetillas por 3000: costo por unidad', costPerBaseFromPurchase(3000, 200000), 15000);
+check('Compra de 50 onzas por 125: costo por onza', costPerBaseFromPurchase(125, 50000), 2500);
+
+// ---------- Historial y comparativa de turnos ----------
+check('Estado de caja: cuadra', statusFromDifference(0), 'balanced');
+check('Estado de caja: faltante', statusFromDifference(-63), 'short');
+check('Estado de caja: sobrante', statusFromDifference(37), 'over');
+
+check('Comparar: sube 20%', compareMetric(120, 100), {
+  current: 120,
+  previous: 100,
+  difference: 20,
+  percent: 20,
+  trend: 'up',
+});
+check('Comparar: baja 50%', compareMetric(50, 100).percent, -50);
+check('Comparar: igual', compareMetric(100, 100).trend, 'same');
+check('Comparar: base cero no tiene porcentaje', compareMetric(80, 0).percent, null);
+check('Comparar: una pérdida que se reduce mejora', compareMetric(-20, -50).percent, 60);
+
+const previousSummary = buildShiftSummary({
+  openingCash: 5000,
+  sales: [{ status: 'completed', paymentMethod: 'cash', total: 500, totalCostMilli: 200000 }],
+  cashMovements: [],
+  wastes: [],
+});
+const shiftComparison = compareShifts(summary, previousSummary);
+check('Comparar turnos: total vendido', shiftComparison.salesTotal.percent, 13.8);
+check('Comparar turnos: cantidad de ventas', shiftComparison.salesCount.percent, 100);
+check('Comparar turnos: ganancia neta baja', shiftComparison.netProfit.trend, 'down');
+check('Comparar turnos: porcentaje de la ganancia', shiftComparison.netProfit.percent, -53);
+
+const labelNow = new Date(2026, 11, 25, 9, 0).getTime();
+check('Día: hoy', formatDayLabel(new Date(2026, 11, 25, 1, 0).getTime(), labelNow), 'Hoy');
+check('Día: ayer a última hora', formatDayLabel(new Date(2026, 11, 24, 23, 30).getTime(), labelNow), 'Ayer');
+check('Día: hace tres días', formatDayLabel(new Date(2026, 11, 22, 10, 0).getTime(), labelNow), '22/12/2026');
+
+// ---------- Reporte del turno ----------
+check(
+  'Merma: costo exacto de un movimiento (milésimas)',
+  stockEventCostMilli({ quantityMilli: -2000, costPerBaseMilli: 2500 }),
+  5000,
+);
+check(
+  'Mermas: el total se redondea una sola vez (5 + 2,5 = 7,5 a 8)',
+  wasteTotalCost([
+    { quantityMilli: -2000, costPerBaseMilli: 2500 },
+    { quantityMilli: -1000, costPerBaseMilli: 2500 },
+  ]),
+  8,
+);
+check(
+  'Mermas: coincide con la merma del resumen del turno',
+  wasteTotalCost([{ quantityMilli: -2000, costPerBaseMilli: 2500 }]),
+  summary.wasteCost,
+);
+
+const split = splitStockEvents([
+  { type: 'waste' as const, quantityMilli: -1000 },
+  { type: 'purchase' as const, quantityMilli: 32000 },
+  { type: 'manual_out' as const, quantityMilli: -5000 },
+]);
+check('Separa mermas del resto del inventario', [split.wastes.length, split.inventory.length], [1, 2]);
+
+check('Barra: la mitad', shareOfMax(50, 100), 50);
+check('Barra: el mayor llena toda la barra', shareOfMax(100, 100), 100);
+check('Barra: un valor pequeño sigue visible', shareOfMax(1, 1000), 4);
+check('Barra: sin datos', shareOfMax(0, 0), 0);
+
+check(
+  'Transferencia esperada del resumen (sin ventas anuladas)',
+  summary.transferSales,
+  425,
+);
+
+// ---------- Configuración y respaldo ----------
+const sqliteHeader = Uint8Array.from(
+  'SQLite format 3\u0000'.split('').map((char) => char.charCodeAt(0)),
+);
+check('Archivo SQLite reconocido', hasSqliteHeader(sqliteHeader), true);
+check('Archivo demasiado corto no es SQLite', hasSqliteHeader(new Uint8Array([1, 2, 3])), false);
+check(
+  'Archivo de texto no es SQLite',
+  hasSqliteHeader(Uint8Array.from('hola mundo, esto no es una base de datos'.split('').map((c) => c.charCodeAt(0)))),
+  false,
+);
+
+check('Respaldo con todas las tablas', missingTables(REQUIRED_TABLES), []);
+check(
+  'Respaldo al que le falta una tabla',
+  missingTables(REQUIRED_TABLES.filter((table) => table !== 'sales')),
+  ['sales'],
+);
+
+check('Esquema igual al de la app', checkSchemaVersion(3, 3), 'ok');
+check('Esquema anterior se puede migrar', checkSchemaVersion(2, 3), 'ok');
+check('Esquema más nuevo se rechaza', checkSchemaVersion(4, 3), 'too-new');
+check('Esquema vacío se rechaza', checkSchemaVersion(0, 3), 'invalid');
+
+check(
+  'Nombre del archivo de respaldo',
+  backupFileName(new Date(2026, 11, 25, 9, 5).getTime()),
+  'caja-turnos-respaldo-20261225-0905.db',
+);
+check('Ida y vuelta del nombre de copia automática', parseAutoBackupTime(autoBackupFileName(1_766_000_000_000)), 1_766_000_000_000);
+check('Archivo que no es copia automática', parseAutoBackupTime('otro-archivo.db'), null);
+
+check('Política de stock sin configurar', parseStockPolicy(null), 'block');
+check('Política de stock: solo avisar', parseStockPolicy('warn'), 'warn');
+check('Política de stock con valor raro', parseStockPolicy('cualquier-cosa'), 'block');
+
+if (failures > 0) {
+  throw new Error(`${failures} comprobaciones fallaron`);
+}
+console.log('\nTodo correcto.');

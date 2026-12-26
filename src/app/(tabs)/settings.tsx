@@ -1,0 +1,21 @@
+import { useState } from 'react';
+import { Screen } from '@/components/layout/Screen';
+import { ScreenHeader } from '@/components/layout/ScreenHeader';
+import { AboutCard } from '@/features/settings/components/AboutCard';
+import { BackupActions } from '@/features/settings/components/BackupActions';
+import { QrSettings } from '@/features/settings/components/QrSettings';
+import { StockPolicySettings } from '@/features/settings/components/StockPolicySettings';
+
+export default function SettingsScreen() {
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  return (
+    <Screen scroll>
+      <ScreenHeader title="Ajustes" />
+      <QrSettings refreshKey={refreshKey} />
+      <StockPolicySettings />
+      <BackupActions onImported={() => setRefreshKey((key) => key + 1)} />
+      <AboutCard refreshKey={refreshKey} />
+    </Screen>
+  );
+}

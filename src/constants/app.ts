@@ -1,0 +1,12 @@
+export const APP_NAME = 'Caja Turnos';
+export const CURRENCY_CODE = 'CUP';
+export const DATABASE_NAME = 'caja-turnos.db';
+
+export const SETTING_KEYS = {
+  /** Imagen del QR de transferencia, guardada como "data URI" para que viaje en el respaldo. */
+  qrImageUri: 'qr_image_uri',
+  stockPolicy: 'stock_policy',
+  lastBackupAt: 'last_backup_at',
+} as const;
+
+export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];

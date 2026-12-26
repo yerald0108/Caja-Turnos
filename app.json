@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Caja Turnos",
+    "slug": "caja-turnos",
+    "scheme": "cajaturnos",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F8F4EE",
+    "android": {
+      "package": "com.yerald.cajaturnos",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-sqlite",
+      "expo-sharing",
+      "expo-image",
+      "expo-font",
+      "expo-splash-screen"
+    ]
+  }
+}
