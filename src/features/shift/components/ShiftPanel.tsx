@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Divider } from '@/components/ui/Divider';
 import { ValueRow } from '@/components/ui/ValueRow';
-import { reconcile } from '@/domain/cash-reconciliation';
 import type { Shift } from '@/domain/models/shift';
 import { ShiftSalesSection } from '@/features/sales/components/ShiftSalesSection';
 import { ShiftComparisonCard } from '@/features/summary/components/ShiftComparisonCard';
@@ -48,10 +47,6 @@ export function ShiftPanel({ shift }: Props) {
   }
 
   const { summary, movements } = snapshot;
-  const openingDifference =
-    shift.previousClosingCash === null
-      ? null
-      : reconcile(shift.previousClosingCash, shift.openingCash);
 
   return (
     <>
@@ -63,17 +58,6 @@ export function ShiftPanel({ shift }: Props) {
         <AppText variant="caption" tone="muted">
           {formatDate(shift.openedAt)}
         </AppText>
-
-        {openingDifference && openingDifference.status !== 'balanced' ? (
-          <Badge
-            tone="warning"
-            label={
-              openingDifference.status === 'short'
-                ? `Abrió con ${formatCurrency(openingDifference.amount)} menos que el cierre anterior`
-                : `Abrió con ${formatCurrency(openingDifference.amount)} más que el cierre anterior`
-            }
-          />
-        ) : null}
 
         <Divider />
         <ValueRow label="Caja inicial" value={formatCurrency(summary.openingCash)} />

@@ -1,6 +1,5 @@
 import { StyleSheet } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
-import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { Divider } from '@/components/ui/Divider';
 import { ValueRow } from '@/components/ui/ValueRow';
@@ -20,25 +19,10 @@ export function ShiftCashCard({ shift, summary }: Props) {
   }
 
   const closing = reconcile(shift.expectedCash, shift.countedCash);
-  const opening =
-    shift.previousClosingCash === null
-      ? null
-      : reconcile(shift.previousClosingCash, shift.openingCash);
 
   return (
     <Card style={styles.card}>
       <AppText variant="heading">Caja</AppText>
-
-      {opening && opening.status !== 'balanced' ? (
-        <Badge
-          tone="warning"
-          label={
-            opening.status === 'short'
-              ? `Abrió con ${formatCurrency(opening.amount)} menos que el cierre anterior`
-              : `Abrió con ${formatCurrency(opening.amount)} más que el cierre anterior`
-          }
-        />
-      ) : null}
 
       <ValueRow label="Caja inicial" value={formatCurrency(summary.openingCash)} />
       <ValueRow label="Ventas en efectivo" value={`+ ${formatCurrency(summary.cashSales)}`} />

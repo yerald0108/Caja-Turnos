@@ -34,8 +34,8 @@ import { listWastesForShift } from '@/repositories/stock-movement.repository';
 const HISTORY_LIMIT = 60;
 
 export type OpeningContext = {
-  /** Efectivo con el que cerró el turno anterior. Null si nunca se ha cerrado un turno. */
-  previousClosingCash: number | null;
+  /** Dinero con el que empezó el turno anterior. Null si nunca se ha cerrado un turno. */
+  previousOpeningCash: number | null;
 };
 
 export type ShiftSnapshot = {
@@ -75,7 +75,7 @@ export async function getCurrentShift(): Promise<Shift | null> {
 export async function loadOpeningContext(): Promise<OpeningContext> {
   const db = await getDb();
   const last = await getLastClosedShift(db);
-  return { previousClosingCash: last?.countedCash ?? null };
+  return { previousOpeningCash: last?.openingCash ?? null };
 }
 
 /** Abre un turno con el dinero que hay en caja, en CUP enteros. */

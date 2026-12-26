@@ -3,9 +3,9 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Alert, StyleSheet, View } from 'react-native';
 import { AppSheet, type AppSheetHandle } from '@/components/sheet/AppSheet';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
-import { reconcile } from '@/domain/cash-reconciliation';
 import { hasErrorCode } from '@/domain/errors';
 import type { Shift } from '@/domain/models/shift';
 import { isMoneyInput, parseMoneyInput } from '@/domain/money';
@@ -18,7 +18,6 @@ import { formatCurrency } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { loadOpeningContext, openShift } from '@/services/shift.service';
 import { spacing } from '@/theme';
-import { ReconciliationBadge } from './ReconciliationBadge';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -49,8 +48,19 @@ export function OpenShiftSheet({ sheetRef }: Props) {
   );
 }
 
+function comparisonLabel(typed: number, previous: number): string {
+  const difference = typed - previous;
+  if (difference === 0) {
+    return 'Igual que la caja inicial anterior';
+  }
+  const amount = formatCurrency(Math.abs(difference));
+  return difference > 0
+    ? `${amount} más que la caja inicial anterior`
+    : `${amount} menos que la caja inicial anterior`;
+}
+
 function OpenShiftForm({ onOpened }: { onOpened: (shift: Shift) => void }) {
-  const [previousClosing, setPreviousClosing] = useState<number | null>(null);
+  const [previousOpening, setPreviousOpening] = useState<number | null>(null);
 
   const {
     control,
@@ -64,17 +74,13 @@ function OpenShiftForm({ onOpened }: { onOpened: (shift: Shift) => void }) {
 
   const typed = useWatch({ control, name: 'openingCash' });
   const typedAmount = isMoneyInput(typed) ? parseMoneyInput(typed) : null;
-  const reconciliation =
-    previousClosing !== null && typedAmount !== null
-      ? reconcile(previousClosing, typedAmount)
-      : null;
 
   useEffect(() => {
     let cancelled = false;
     loadOpeningContext()
       .then((context) => {
         if (!cancelled) {
-          setPreviousClosing(context.previousClosingCash);
+          setPreviousOpening(context.previousOpeningCash);
         }
       })
       .catch(() => undefined);
@@ -123,13 +129,13 @@ function OpenShiftForm({ onOpened }: { onOpened: (shift: Shift) => void }) {
         )}
       />
 
-      {previousClosing !== null ? (
+      {previousOpening !== null && typedAmount !== previousOpening ? (
         <Button
-          label={`Usar cierre anterior · ${formatCurrency(previousClosing)}`}
+          label={`Usar la caja inicial anterior · ${formatCurrency(previousOpening)}`}
           variant="secondary"
           size="md"
           onPress={() =>
-            setValue('openingCash', String(previousClosing), {
+            setValue('openingCash', String(previousOpening), {
               shouldDirty: true,
               shouldValidate: true,
             })
@@ -137,8 +143,8 @@ function OpenShiftForm({ onOpened }: { onOpened: (shift: Shift) => void }) {
         />
       ) : null}
 
-      {reconciliation ? (
-        <ReconciliationBadge reconciliation={reconciliation} context="opening" />
+      {previousOpening !== null && typedAmount !== null ? (
+        <Badge label={comparisonLabel(typedAmount, previousOpening)} />
       ) : null}
 
       <Button
