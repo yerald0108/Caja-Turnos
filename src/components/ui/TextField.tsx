@@ -1,7 +1,8 @@
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
-import type { LucideIcon } from 'lucide-react-native';
+import { X, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { haptics } from '@/lib/haptics';
 import { colors, radius, spacing, typography } from '@/theme';
 import { AppText } from './AppText';
 
@@ -13,6 +14,8 @@ type Props = TextInputProps & {
   suffix?: string;
   /** Usar true cuando el campo está dentro de un AppSheet. */
   inSheet?: boolean;
+  /** Si se pasa, aparece una cruz para limpiar cuando el campo tiene texto. */
+  onClear?: () => void;
 };
 
 export function TextField({
@@ -22,6 +25,7 @@ export function TextField({
   icon: Icon,
   suffix,
   inSheet = false,
+  onClear,
   onFocus,
   onBlur,
   style,
@@ -30,6 +34,7 @@ export function TextField({
   const [focused, setFocused] = useState(false);
   const Input = (inSheet ? BottomSheetTextInput : TextInput) as typeof TextInput;
   const borderColor = error ? colors.danger : focused ? colors.primary : colors.border;
+  const showClear = onClear !== undefined && typeof rest.value === 'string' && rest.value !== '';
 
   return (
     <View style={styles.wrapper}>
@@ -55,6 +60,20 @@ export function TextField({
             onBlur?.(event);
           }}
         />
+        {showClear ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Borrar texto"
+            hitSlop={10}
+            onPress={() => {
+              haptics.tap();
+              onClear();
+            }}
+            style={styles.clear}
+          >
+            <X size={14} color={colors.textSecondary} strokeWidth={2.5} />
+          </Pressable>
+        ) : null}
         {suffix ? (
           <AppText variant="label" tone="muted">
             {suffix}
@@ -92,5 +111,13 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.text,
     paddingVertical: spacing.md,
+  },
+  clear: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

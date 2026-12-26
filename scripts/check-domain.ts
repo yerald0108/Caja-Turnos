@@ -32,6 +32,7 @@ import {
   parseAutoBackupTime,
 } from '../src/domain/backup';
 import { parseFlag, serializeFlag } from '../src/domain/preferences';
+import { matchesSearch } from '../src/domain/catalog-search';
 
 let failures = 0;
 
@@ -427,6 +428,23 @@ check('Ajuste guardado como desactivado', parseFlag('0', true), false);
 check('Ajuste dañado usa el valor por defecto', parseFlag('basura', true), true);
 check('Guardar activado', serializeFlag(true), '1');
 check('Guardar desactivado', serializeFlag(false), '0');
+
+// ---------- Búsqueda de productos ----------
+const searchable = { name: 'Aceite', presentations: [{ price: 8 }, { price: 120 }] };
+check('Búsqueda vacía muestra todo', matchesSearch(searchable, ''), true);
+check('Búsqueda por parte del nombre', matchesSearch(searchable, 'ace'), true);
+check('Búsqueda ignora tildes y mayúsculas', matchesSearch(searchable, 'ACEÍTE'), true);
+check('Búsqueda por precio de una presentación', matchesSearch(searchable, '120'), true);
+check('Búsqueda por el otro precio', matchesSearch(searchable, '8'), true);
+check('El precio debe ser exacto', matchesSearch(searchable, '12'), false);
+check('Un precio que no existe no coincide', matchesSearch(searchable, '240'), false);
+check('Texto que no coincide', matchesSearch(searchable, 'jabón'), false);
+check(
+  'Un número en el nombre también coincide',
+  matchesSearch({ name: 'Jabón 240', presentations: [{ price: 50 }] }, '240'),
+  true,
+);
+check('Precio con espacio separador de miles', matchesSearch({ name: 'Radio', presentations: [{ price: 1250 }] }, '1250 '), true);
 
 if (failures > 0) {
   throw new Error(`${failures} comprobaciones fallaron`);

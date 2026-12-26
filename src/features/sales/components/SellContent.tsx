@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import type { AppSheetHandle } from '@/components/sheet/AppSheet';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { TextField } from '@/components/ui/TextField';
+import { SearchField } from '@/components/ui/SearchField';
 import type { ProductWithPresentations } from '@/domain/models/product';
 import type { Shift } from '@/domain/models/shift';
 import { categoriesOf, filterCatalog } from '@/features/products/catalog';
@@ -155,15 +155,7 @@ export function SellContent({ shift }: { shift: Shift }) {
   const header =
     sellable.length > 0 ? (
       <View style={styles.header}>
-        <TextField
-          icon={Search}
-          placeholder="Buscar producto"
-          value={query}
-          onChangeText={setQuery}
-          returnKeyType="search"
-          autoCorrect={false}
-          autoCapitalize="none"
-        />
+      <SearchField value={query} onChangeText={setQuery} />
         <CategoryChips categories={categories} selected={activeCategory} onSelect={setCategory} />
       </View>
     ) : null;
@@ -173,7 +165,7 @@ export function SellContent({ shift }: { shift: Shift }) {
       <EmptyState
         icon={Search}
         title="Sin resultados"
-        description="Prueba con otro nombre o cambia la categoría."
+        description="Prueba con otro nombre o precio, o cambia la categoría."
       />
     ) : (
       <EmptyState

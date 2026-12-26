@@ -8,7 +8,7 @@ import type { AppSheetHandle } from '@/components/sheet/AppSheet';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
-import { TextField } from '@/components/ui/TextField';
+import { SearchField } from '@/components/ui/SearchField';
 import { stockLevel } from '@/domain/inventory';
 import type { ProductWithPresentations } from '@/domain/models/product';
 import { ProductActionsSheet } from '@/features/inventory/components/ProductActionsSheet';
@@ -108,15 +108,7 @@ export default function InventoryScreen() {
       ) : null}
       {hasProducts ? (
         <>
-          <TextField
-            icon={Search}
-            placeholder="Buscar producto"
-            value={query}
-            onChangeText={setQuery}
-            returnKeyType="search"
-            autoCorrect={false}
-            autoCapitalize="none"
-          />
+        <SearchField value={query} onChangeText={setQuery} />
           <CategoryChips categories={categories} selected={activeCategory} onSelect={setCategory} />
         </>
       ) : null}
@@ -142,7 +134,7 @@ export default function InventoryScreen() {
             <EmptyState
               icon={Search}
               title="Sin resultados"
-              description="Prueba con otro nombre o cambia la categoría."
+              description="Prueba con otro nombre o precio, o cambia la categoría."
             />
           ) : (
             <EmptyState
