@@ -1,6 +1,16 @@
 import * as Haptics from 'expo-haptics';
 
+let enabled = true;
+
+/** Activa o desactiva todas las vibraciones de la app. */
+export function setHapticsEnabled(value: boolean): void {
+  enabled = value;
+}
+
 function run(action: () => Promise<void>): void {
+  if (!enabled) {
+    return;
+  }
   action().catch(() => undefined);
 }
 

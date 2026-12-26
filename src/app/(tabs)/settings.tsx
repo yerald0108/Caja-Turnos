@@ -5,6 +5,7 @@ import { AboutCard } from '@/features/settings/components/AboutCard';
 import { BackupActions } from '@/features/settings/components/BackupActions';
 import { QrSettings } from '@/features/settings/components/QrSettings';
 import { StockPolicySettings } from '@/features/settings/components/StockPolicySettings';
+import { VibrationSettings } from '@/features/settings/components/VibrationSettings';
 
 export default function SettingsScreen() {
   const [refreshKey, setRefreshKey] = useState(0);
@@ -14,6 +15,7 @@ export default function SettingsScreen() {
       <ScreenHeader title="Ajustes" />
       <QrSettings refreshKey={refreshKey} />
       <StockPolicySettings />
+      <VibrationSettings />
       <BackupActions onImported={() => setRefreshKey((key) => key + 1)} />
       <AboutCard refreshKey={refreshKey} />
     </Screen>

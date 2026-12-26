@@ -31,6 +31,7 @@ import {
   missingTables,
   parseAutoBackupTime,
 } from '../src/domain/backup';
+import { parseFlag, serializeFlag } from '../src/domain/preferences';
 
 let failures = 0;
 
@@ -417,6 +418,15 @@ check('Archivo que no es copia automática', parseAutoBackupTime('otro-archivo.d
 check('Política de stock sin configurar', parseStockPolicy(null), 'block');
 check('Política de stock: solo avisar', parseStockPolicy('warn'), 'warn');
 check('Política de stock con valor raro', parseStockPolicy('cualquier-cosa'), 'block');
+
+// ---------- Ajustes de tipo sí/no ----------
+check('Ajuste sin guardar usa el valor por defecto (activado)', parseFlag(null, true), true);
+check('Ajuste sin guardar usa el valor por defecto (desactivado)', parseFlag(null, false), false);
+check('Ajuste guardado como activado', parseFlag('1', false), true);
+check('Ajuste guardado como desactivado', parseFlag('0', true), false);
+check('Ajuste dañado usa el valor por defecto', parseFlag('basura', true), true);
+check('Guardar activado', serializeFlag(true), '1');
+check('Guardar desactivado', serializeFlag(false), '0');
 
 if (failures > 0) {
   throw new Error(`${failures} comprobaciones fallaron`);

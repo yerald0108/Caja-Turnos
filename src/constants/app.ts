@@ -7,6 +7,7 @@ export const SETTING_KEYS = {
   qrImageUri: 'qr_image_uri',
   stockPolicy: 'stock_policy',
   lastBackupAt: 'last_backup_at',
+  vibrationEnabled: 'vibration_enabled',
 } as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
