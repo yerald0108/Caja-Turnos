@@ -31,6 +31,7 @@ import { haptics } from '@/lib/haptics';
 import { registerStockMovement } from '@/services/inventory.service';
 import { spacing } from '@/theme';
 import { toast } from '@/components/toast/toast';
+import { notifyDialog } from '@/components/dialog/dialog';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -129,10 +130,11 @@ function MovementForm({ product, onSaved }: FormProps) {
       onSaved();
     } catch (error: unknown) {
       haptics.error();
-      Alert.alert(
-        'No se pudo registrar',
-        error instanceof Error ? error.message : 'Intenta de nuevo.',
-      );
+      void notifyDialog({
+        title: 'No se pudo registrar',
+        message: error instanceof Error ? error.message : 'Intenta de nuevo.',
+        tone: 'danger',
+      });
     }
   });
 

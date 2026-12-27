@@ -26,6 +26,7 @@ import { addCashMovement } from '@/services/shift.service';
 import { spacing } from '@/theme';
 import { toast } from '@/components/toast/toast';
 import { formatCurrency } from '@/lib/format';
+import { notifyDialog } from '@/components/dialog/dialog';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -75,10 +76,11 @@ function CashMovementForm({ shiftId, onSaved }: { shiftId: string; onSaved: () =
       onSaved();
     } catch (error: unknown) {
       haptics.error();
-      Alert.alert(
-        'No se pudo registrar',
-        error instanceof Error ? error.message : 'Intenta de nuevo.',
-      );
+      void notifyDialog({
+        title: 'No se pudo registrar',
+        message: error instanceof Error ? error.message : 'Intenta de nuevo.',
+        tone: 'danger',
+      });
     }
   });
 

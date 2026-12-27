@@ -9,6 +9,7 @@ import { haptics } from '@/lib/haptics';
 import { chooseQrImage, clearQrImage, getQrImageUri } from '@/services/qr-image.service';
 import { colors, radius, spacing } from '@/theme';
 import { toast } from '@/components/toast/toast';
+import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 
 type Props = { refreshKey: number };
 
@@ -41,31 +42,34 @@ export function QrSettings({ refreshKey }: Props) {
       }
     } catch (error: unknown) {
       haptics.error();
-      Alert.alert(
-        'No se pudo cambiar la foto',
-        error instanceof Error ? error.message : 'Intenta de nuevo.',
-      );
+      void notifyDialog({
+        title: 'No se pudo cambiar la foto',
+        message: error instanceof Error ? error.message : 'Intenta de nuevo.',
+        tone: 'danger',
+      });
     } finally {
       setBusy(false);
     }
   };
 
-  const confirmRemove = () => {
-    Alert.alert('Quitar el código QR', 'Ya no se mostrará en los cobros por transferencia.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Quitar',
-        style: 'destructive',
-        onPress: () => {
-          clearQrImage()
-            .then(() => {
-              setUri(null);
-              toast.info('Código QR quitado');
-            })
-            .catch(() => Alert.alert('No se pudo quitar el QR', 'Intenta de nuevo.'));
-        },
-      },
-    ]);
+  const confirmRemove = async () => {
+    const confirmed = await confirmDialog({
+      title: 'Quitar el código QR',
+      message: 'Ya no se mostrará en los cobros por transferencia.',
+      confirmLabel: 'Quitar',
+      tone: 'danger',
+    });
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      await clearQrImage();
+      setUri(null);
+      toast.info('Código QR quitado');
+    } catch {
+      void notifyDialog({ title: 'No se pudo quitar el QR', message: 'Intenta de nuevo.', tone: 'danger' });
+    }
   };
 
   return (
@@ -101,7 +105,15 @@ export function QrSettings({ refreshKey }: Props) {
         }}
       />
       {uri ? (
-        <Button label="Quitar código QR" icon={Trash2} variant="ghost" size="md" onPress={confirmRemove} />
+        <Button
+          label="Quitar código QR"
+          icon={Trash2}
+          variant="ghost"
+          size="md"
+          onPress={() => {
+            void confirmRemove();
+          }}
+        />
       ) : null}
     </Card>
   );

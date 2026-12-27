@@ -22,6 +22,7 @@ import {
 } from '@/services/backup.service';
 import { spacing } from '@/theme';
 import { toast } from '@/components/toast/toast';
+import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 
 type Busy = 'export' | 'import' | 'previous' | null;
 
@@ -35,22 +36,15 @@ function messageOf(error: unknown): string {
 }
 
 function confirmReplace(inspection: BackupInspection): Promise<boolean> {
-  const message =
-    `Archivo: ${inspection.fileName}\n` +
-    `Trae ${inspection.products} productos, ${inspection.sales} ventas y ${inspection.shifts} turnos.\n\n` +
-    'Se reemplazarán TODOS los datos de este teléfono por los del respaldo. ' +
-    'Antes se guardará una copia automática de lo que hay ahora.';
-
-  return new Promise((resolve) => {
-    Alert.alert(
-      'Importar respaldo',
-      message,
-      [
-        { text: 'Cancelar', style: 'cancel', onPress: () => resolve(false) },
-        { text: 'Reemplazar datos', style: 'destructive', onPress: () => resolve(true) },
-      ],
-      { cancelable: true, onDismiss: () => resolve(false) },
-    );
+  return confirmDialog({
+    title: 'Importar respaldo',
+    message:
+      `Archivo: ${inspection.fileName}\n` +
+      `Trae ${inspection.products} productos, ${inspection.sales} ventas y ${inspection.shifts} turnos.\n\n` +
+      'Se reemplazarán TODOS los datos de este teléfono por los del respaldo. ' +
+      'Antes se guardará una copia automática de lo que hay ahora.',
+    confirmLabel: 'Reemplazar datos',
+    tone: 'danger',
   });
 }
 
@@ -81,7 +75,11 @@ export function BackupActions({ onImported }: Props) {
       await refresh();
     } catch (error: unknown) {
       haptics.error();
-      Alert.alert('No se pudo exportar el respaldo', messageOf(error));
+      void notifyDialog({
+        title: 'No se pudo exportar el respaldo',
+        message: messageOf(error),
+        tone: 'danger',
+      });
     } finally {
       setBusy(null);
     }
@@ -112,7 +110,11 @@ export function BackupActions({ onImported }: Props) {
       toast.success('Respaldo importado', 'Se guardó una copia automática de los datos anteriores.');
     } catch (error: unknown) {
       haptics.error();
-      Alert.alert('No se pudo importar el respaldo', messageOf(error));
+      void notifyDialog({
+        title: 'No se pudo importar el respaldo',
+        message: messageOf(error),
+        tone: 'danger',
+      });
     } finally {
       setBusy(null);
     }
@@ -124,7 +126,11 @@ export function BackupActions({ onImported }: Props) {
       await shareLatestAutoBackup();
     } catch (error: unknown) {
       haptics.error();
-      Alert.alert('No se pudo compartir la copia', messageOf(error));
+      void notifyDialog({
+        title: 'No se pudo compartir la copia',
+        message: messageOf(error),
+        tone: 'danger',
+      });
     } finally {
       setBusy(null);
     }

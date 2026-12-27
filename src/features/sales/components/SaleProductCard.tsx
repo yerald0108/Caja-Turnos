@@ -1,26 +1,32 @@
-import { Plus } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { Minus, Plus } from 'lucide-react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { IconButton } from '@/components/ui/IconButton';
 import type { ProductWithPresentations } from '@/domain/models/product';
-import { formatCurrency, formatQuantity } from '@/lib/format';
-import { colors, radius, spacing } from '@/theme';
 import { useSettingsStore } from '@/features/settings/store/settings.store';
+import { formatCurrency, formatQuantity } from '@/lib/format';
+import { colors, radius, shadows, spacing } from '@/theme';
 
 type Props = {
   item: ProductWithPresentations;
+  /** Unidades de este producto que hay en la venta actual, en milésimas. 0 si no está. */
+  unitsInSale: number;
   /** Abre la hoja para elegir presentación y cantidad. */
   onOpen: () => void;
   /** Botón +: agrega una unidad si hay una sola presentación; si no, abre la hoja. */
   onQuickAdd: () => void;
+  /** Botón −: quita una unidad de este producto de la venta. */
+  onRemoveOne: () => void;
 };
 
-export function SaleProductCard({ item, onOpen, onQuickAdd }: Props) {
+export function SaleProductCard({ item, unitsInSale, onOpen, onQuickAdd, onRemoveOne }: Props) {
   const stockPolicy = useSettingsStore((state) => state.stockPolicy);
   const outOfStock = item.stockMilli <= 0;
   const blocked = outOfStock && stockPolicy === 'block';
+  const inSale = unitsInSale > 0;
+
   const prices = item.presentations.map((presentation) => presentation.price);
   const lowestPrice = prices.length > 0 ? Math.min(...prices) : 0;
   const priceLabel = `${prices.length > 1 ? 'Desde ' : ''}${formatCurrency(lowestPrice)}`;
@@ -30,12 +36,32 @@ export function SaleProductCard({ item, onOpen, onQuickAdd }: Props) {
       padded={false}
       onPress={onOpen}
       accessibilityLabel={`Vender ${item.name}`}
-      style={[styles.card, blocked && styles.dimmed]}
+      style={[styles.card, blocked && styles.dimmed, inSale && styles.inSale]}
     >
       <View style={styles.tile}>
         <AppText variant="display" tone="secondary">
           {item.name.charAt(0).toUpperCase()}
         </AppText>
+
+        {inSale ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Quitar una unidad de ${item.name}`}
+              hitSlop={8}
+              onPress={onRemoveOne}
+              style={({ pressed }) => [styles.minus, pressed && styles.pressed]}
+            >
+              <Minus size={18} color={colors.text} strokeWidth={2.25} />
+            </Pressable>
+
+            <View style={styles.count}>
+              <AppText variant="label" tone="inverse">
+                {`×${formatQuantity(unitsInSale)}`}
+              </AppText>
+            </View>
+          </>
+        ) : null}
       </View>
 
       <View style={styles.body}>
@@ -70,8 +96,9 @@ export function SaleProductCard({ item, onOpen, onQuickAdd }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { width: '48%' },
+  card: { width: '48%', borderWidth: 1.5, borderColor: 'transparent' },
   dimmed: { opacity: 0.6 },
+  inSale: { borderColor: colors.primary },
   tile: {
     height: 84,
     alignItems: 'center',
@@ -79,6 +106,28 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
+  },
+  minus: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.sm,
+    width: 34,
+    height: 34,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    ...shadows.soft,
+  },
+  pressed: { opacity: 0.7 },
+  count: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
   },
   body: { padding: spacing.md, gap: spacing.xs },
   footer: {

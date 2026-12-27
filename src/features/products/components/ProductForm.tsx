@@ -24,6 +24,7 @@ import { archiveProduct, createProduct, updateProduct } from '@/services/product
 import { colors, spacing } from '@/theme';
 import { PresentationEditor } from './PresentationEditor';
 import { toast } from '@/components/toast/toast';
+import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 
 type Props = {
   /** Id del producto al editar; null al crear. */
@@ -73,37 +74,37 @@ export function ProductForm({ productId, initialValues, categories, stockMilli, 
         return;
       }
       haptics.error();
-      Alert.alert(
-        'No se pudo guardar',
-        error instanceof Error ? error.message : 'Intenta de nuevo.',
-      );
+      void notifyDialog({
+        title: 'No se pudo guardar',
+        message: error instanceof Error ? error.message : 'Intenta de nuevo.',
+        tone: 'danger',
+      });
     }
   });
 
-  const confirmArchive = () => {
+  const confirmArchive = async () => {
     if (!productId) {
       return;
     }
-    Alert.alert(
-      'Archivar producto',
-      'Dejará de aparecer para vender, pero las ventas y el historial anteriores se conservan.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Archivar',
-          style: 'destructive',
-          onPress: () => {
-            archiveProduct(productId)
-              .then(() => {
-                haptics.success();
-                toast.info('Producto archivado');
-                router.back();
-              })
-              .catch(() => Alert.alert('No se pudo archivar', 'Intenta de nuevo.'));
-          },
-        },
-      ],
-    );
+    const confirmed = await confirmDialog({
+      title: 'Archivar producto',
+      message:
+        'Dejará de aparecer para vender, pero las ventas y el historial anteriores se conservan.',
+      confirmLabel: 'Archivar',
+      tone: 'danger',
+    });
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      await archiveProduct(productId);
+      haptics.success();
+      toast.info('Producto archivado');
+      router.back();
+    } catch {
+      void notifyDialog({ title: 'No se pudo archivar', message: 'Intenta de nuevo.', tone: 'danger' });
+    }
   };
 
   return (
@@ -303,7 +304,13 @@ export function ProductForm({ productId, initialValues, categories, stockMilli, 
         </View>
 
         {isEditing ? (
-          <Button label="Archivar producto" variant="ghost" onPress={confirmArchive} />
+          <Button
+            label="Archivar producto"
+            variant="ghost"
+            onPress={() => {
+              void confirmArchive();
+            }}
+          />
         ) : null}
       </ScrollView>
 

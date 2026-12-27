@@ -10,14 +10,27 @@ type Props = {
   empty: ReactElement;
   /** Espacio al final para que la barra "Ver venta" no tape el último producto. */
   bottomPadding: number;
+  /** Unidades de cada producto en la venta actual, en milésimas. */
+  unitsInSale: ReadonlyMap<string, number>;
   onOpen: (item: ProductWithPresentations) => void;
   onQuickAdd: (item: ProductWithPresentations) => void;
+  onRemoveOne: (item: ProductWithPresentations) => void;
 };
 
-export function ProductGrid({ items, header, empty, bottomPadding, onOpen, onQuickAdd }: Props) {
+export function ProductGrid({
+  items,
+  header,
+  empty,
+  bottomPadding,
+  unitsInSale,
+  onOpen,
+  onQuickAdd,
+  onRemoveOne,
+}: Props) {
   return (
     <FlatList
       data={items}
+      extraData={unitsInSale}
       keyExtractor={(item) => item.id}
       numColumns={2}
       columnWrapperStyle={styles.columns}
@@ -29,8 +42,10 @@ export function ProductGrid({ items, header, empty, bottomPadding, onOpen, onQui
       renderItem={({ item }) => (
         <SaleProductCard
           item={item}
+          unitsInSale={unitsInSale.get(item.id) ?? 0}
           onOpen={() => onOpen(item)}
           onQuickAdd={() => onQuickAdd(item)}
+          onRemoveOne={() => onRemoveOne(item)}
         />
       )}
     />

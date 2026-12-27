@@ -22,6 +22,7 @@ import { PaymentSection } from './PaymentSection';
 import { QrSheet } from './QrSheet';
 import { useSettingsStore } from '@/features/settings/store/settings.store';
 import { toast } from '@/components/toast/toast';
+import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -102,10 +103,11 @@ function CartContent({ sheetRef, shiftId, items, onChanged, onShowQr }: ContentP
     } catch (error: unknown) {
       haptics.error();
       onChanged();
-      Alert.alert(
-        'No se pudo cobrar',
-        error instanceof Error ? error.message : 'Intenta de nuevo.',
-      );
+      void notifyDialog({
+        title: 'No se pudo cobrar',
+        message: error instanceof Error ? error.message : 'Intenta de nuevo.',
+        tone: 'danger',
+      });
     } finally {
       setSaving(false);
     }
@@ -113,34 +115,36 @@ function CartContent({ sheetRef, shiftId, items, onChanged, onShowQr }: ContentP
 
   const pause = () => {
     haptics.tap();
-    void useCartStore
+    useCartStore
       .getState()
       .pauseCurrent()
       .then(() => {
         dismiss();
         toast.info('Venta en pausa', 'Puedes retomarla desde Vender');
       })
-      .catch(() => Alert.alert('No se pudo pausar', 'Intenta de nuevo.'));
+      .catch(() =>
+        notifyDialog({ title: 'No se pudo pausar', message: 'Intenta de nuevo.', tone: 'danger' }),
+      );
   };
 
-  const confirmDiscard = () => {
-    Alert.alert('Descartar venta', 'Se quitarán todos los productos de esta venta.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Descartar',
-        style: 'destructive',
-        onPress: () => {
-          void useCartStore
-            .getState()
-            .discardCurrent()
-            .then(() => {
-              dismiss();
-              toast.info('Venta descartada');
-            })
-            .catch(() => Alert.alert('No se pudo descartar', 'Intenta de nuevo.'));
-        },
-      },
-    ]);
+  const confirmDiscard = async () => {
+    const confirmed = await confirmDialog({
+      title: 'Descartar venta',
+      message: 'Se quitarán todos los productos de esta venta.',
+      confirmLabel: 'Descartar',
+      tone: 'danger',
+    });
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      await useCartStore.getState().discardCurrent();
+      dismiss();
+      toast.info('Venta descartada');
+    } catch {
+      void notifyDialog({ title: 'No se pudo descartar', message: 'Intenta de nuevo.', tone: 'danger' });
+    }
   };
 
   if (done) {
@@ -213,7 +217,14 @@ function CartContent({ sheetRef, shiftId, items, onChanged, onShowQr }: ContentP
           onShowQr={onShowQr}
         />
 
-        <Button label="Descartar venta" variant="ghost" size="md" onPress={confirmDiscard} />
+        <Button
+          label="Descartar venta"
+          variant="ghost"
+          size="md"
+          onPress={() => {
+            void confirmDiscard();
+          }}
+        />
       </BottomSheetScrollView>
 
       <View style={styles.actions}>

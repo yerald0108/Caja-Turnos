@@ -16,6 +16,7 @@ import { haptics } from '@/lib/haptics';
 import { prepareCorrection, type SaleDetail } from '@/services/sale.service';
 import { colors, spacing } from '@/theme';
 import { VoidSaleSheet } from './VoidSaleSheet';
+import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 
 type Props = {
   detail: SaleDetail;
@@ -36,10 +37,11 @@ export function SaleDetailView({ detail, onChanged }: Props) {
       const draft = await prepareCorrection(sale.id);
 
       if (draft.lines.length === 0) {
-        Alert.alert(
-          'No se puede corregir',
-          'Los productos de esta venta ya no están disponibles. Puedes anularla.',
-        );
+        await notifyDialog({
+          title: 'No se puede corregir',
+          message: 'Los productos de esta venta ya no están disponibles. Puedes anularla.',
+          tone: 'warning',
+        });
         return;
       }
 
@@ -48,32 +50,33 @@ export function SaleDetailView({ detail, onChanged }: Props) {
           ? `\n\nNo se copiarán porque ya no están disponibles: ${draft.dropped.join(', ')}.`
           : '';
 
-      Alert.alert(
-        `Corregir venta #${sale.number}`,
-        `Se abrirá una venta nueva con los mismos productos para que la edites. La venta #${sale.number} se anulará cuando cobres la corrección.${droppedNote}`,
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          {
-            text: 'Continuar',
-            onPress: () => {
-              void useCartStore
-                .getState()
-                .startCorrection(draft)
-                .then(() => {
-                  haptics.success();
-                  router.dismissTo('/sell');
-                })
-                .catch(() => Alert.alert('No se pudo iniciar la corrección', 'Intenta de nuevo.'));
-            },
-          },
-        ],
-      );
+      const confirmed = await confirmDialog({
+        title: `Corregir venta #${sale.number}`,
+        message: `Se abrirá una venta nueva con los mismos productos para que la edites. La venta #${sale.number} se anulará cuando cobres la corrección.${droppedNote}`,
+        confirmLabel: 'Continuar',
+      });
+      if (!confirmed) {
+        return;
+      }
+
+      try {
+        await useCartStore.getState().startCorrection(draft);
+        haptics.success();
+        router.dismissTo('/sell');
+      } catch {
+        void notifyDialog({
+          title: 'No se pudo iniciar la corrección',
+          message: 'Intenta de nuevo.',
+          tone: 'danger',
+        });
+      }
     } catch (error: unknown) {
       haptics.error();
-      Alert.alert(
-        'No se puede corregir',
-        error instanceof Error ? error.message : 'Intenta de nuevo.',
-      );
+      void notifyDialog({
+        title: 'No se puede corregir',
+        message: error instanceof Error ? error.message : 'Intenta de nuevo.',
+        tone: 'danger',
+      });
     }
   };
 

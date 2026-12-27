@@ -34,6 +34,7 @@ import {
 import { parseFlag, serializeFlag } from '../src/domain/preferences';
 import { matchesSearch } from '../src/domain/catalog-search';
 import { toastDurationMs } from '../src/lib/toast-duration';
+import { lastLineOfProduct, quantityAfterRemovingOne, unitsByProduct } from '../src/domain/cart-units';
 
 let failures = 0;
 
@@ -453,6 +454,29 @@ check('Aviso de éxito con detalle dura más', toastDurationMs('success', true),
 check('Aviso informativo', toastDurationMs('info', false), 2800);
 check('Error sin detalle dura más que un éxito', toastDurationMs('error', false), 5000);
 check('Advertencia con detalle', toastDurationMs('warning', true), 6200);
+
+// ---------- Quitar productos desde Vender ----------
+const lineOwners: Record<string, string> = { libra: 'aceite', onza: 'aceite', jabon: 'jabon' };
+const productOf = (presentationId: string) => lineOwners[presentationId];
+const saleLines = [
+  { presentationId: 'libra', quantityMilli: 1000 },
+  { presentationId: 'jabon', quantityMilli: 2000 },
+  { presentationId: 'onza', quantityMilli: 3000 },
+];
+
+check('Unidades del aceite (libra + onzas)', unitsByProduct(saleLines, productOf).get('aceite'), 4000);
+check('Unidades del jabón', unitsByProduct(saleLines, productOf).get('jabon'), 2000);
+check('Producto que no está en la venta', unitsByProduct(saleLines, productOf).get('galleta'), undefined);
+check(
+  'Última línea agregada del aceite',
+  lastLineOfProduct(saleLines, productOf, 'aceite')?.presentationId,
+  'onza',
+);
+check('Última línea de un producto que no está', lastLineOfProduct(saleLines, productOf, 'galleta'), null);
+check('Quitar una unidad de 3', quantityAfterRemovingOne(3000), 2000);
+check('Quitar la única unidad', quantityAfterRemovingOne(1000), 0);
+check('Quitar una unidad de 1,5', quantityAfterRemovingOne(1500), 500);
+check('Media unidad se quita entera', quantityAfterRemovingOne(500), 0);
 
 if (failures > 0) {
   throw new Error(`${failures} comprobaciones fallaron`);

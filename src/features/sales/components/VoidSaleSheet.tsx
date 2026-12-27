@@ -9,6 +9,7 @@ import { haptics } from '@/lib/haptics';
 import { voidSale } from '@/services/sale.service';
 import { spacing } from '@/theme';
 import { toast } from '@/components/toast/toast';
+import { notifyDialog } from '@/components/dialog/dialog';
 
 const QUICK_REASONS = ['Error al cobrar', 'El cliente se arrepintió', 'Producto devuelto'] as const;
 
@@ -46,10 +47,11 @@ function VoidSaleForm({ saleId, onVoided }: { saleId: string; onVoided: () => vo
       onVoided();
     } catch (error: unknown) {
       haptics.error();
-      Alert.alert(
-        'No se pudo anular',
-        error instanceof Error ? error.message : 'Intenta de nuevo.',
-      );
+      void notifyDialog({
+        title: 'No se pudo anular',
+        message: error instanceof Error ? error.message : 'Intenta de nuevo.',
+        tone: 'danger',
+      });
     } finally {
       setSaving(false);
     }

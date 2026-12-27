@@ -9,6 +9,7 @@ import {
 } from '@/constants/stock-policy';
 import { useSettingsStore } from '@/features/settings/store/settings.store';
 import { spacing } from '@/theme';
+import { notifyDialog } from '@/components/dialog/dialog';
 
 export function StockPolicySettings() {
   const stockPolicy = useSettingsStore((state) => state.stockPolicy);
@@ -31,7 +32,11 @@ export function StockPolicySettings() {
             selected={stockPolicy === policy}
             onPress={() => {
               setStockPolicy(policy).catch(() =>
-                Alert.alert('No se pudo guardar el ajuste', 'Intenta de nuevo.'),
+                notifyDialog({
+                  title: 'No se pudo guardar el ajuste',
+                  message: 'Intenta de nuevo.',
+                  tone: 'danger',
+                }),
               );
             }}
           />

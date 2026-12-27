@@ -19,6 +19,7 @@ import { haptics } from '@/lib/haptics';
 import { loadOpeningContext, openShift } from '@/services/shift.service';
 import { spacing } from '@/theme';
 import { toast } from '@/components/toast/toast';
+import { notifyDialog } from '@/components/dialog/dialog';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -99,14 +100,19 @@ function OpenShiftForm({ onOpened }: { onOpened: (shift: Shift) => void }) {
     } catch (error: unknown) {
       if (hasErrorCode(error, 'SHIFT_ALREADY_OPEN')) {
         await useShiftStore.getState().load();
-        Alert.alert('Ya hay un turno abierto', 'Se actualizó la pantalla con el turno actual.');
+        void notifyDialog({
+          title: 'Ya hay un turno abierto',
+          message: 'Se actualizó la pantalla con el turno actual.',
+          tone: 'warning',
+        });
         return;
       }
       haptics.error();
-      Alert.alert(
-        'No se pudo abrir el turno',
-        error instanceof Error ? error.message : 'Intenta de nuevo.',
-      );
+      void notifyDialog({
+        title: 'No se pudo abrir el turno',
+        message: error instanceof Error ? error.message : 'Intenta de nuevo.',
+        tone: 'danger',
+      });
     }
   });
 

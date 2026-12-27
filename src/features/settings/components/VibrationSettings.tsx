@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { toast } from '@/components/toast/toast';
 import { Card } from '@/components/ui/Card';
 import { ToggleRow } from '@/components/ui/ToggleRow';
 import { useSettingsStore } from '@/features/settings/store/settings.store';
@@ -19,9 +19,12 @@ export function VibrationSettings() {
             .then(() => {
               if (value) {
                 haptics.tap();
+                toast.success('Vibración activada');
+              } else {
+                toast.info('Vibración desactivada');
               }
             })
-            .catch(() => Alert.alert('No se pudo guardar el ajuste', 'Intenta de nuevo.'));
+            .catch(() => toast.error('No se pudo guardar el ajuste', 'Intenta de nuevo.'));
         }}
       />
     </Card>

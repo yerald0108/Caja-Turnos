@@ -15,6 +15,7 @@ import { BillCounter } from './BillCounter';
 import { CashTotalBar } from './CashTotalBar';
 import { ReconciliationBadge } from './ReconciliationBadge';
 import { toast } from '@/components/toast/toast';
+import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -80,18 +81,19 @@ function CloseShiftContent({ shiftId, expectedCash, onClosed }: ContentProps) {
       onClosed();
     } catch (error: unknown) {
       haptics.error();
-      Alert.alert(
-        'No se pudo cerrar el turno',
-        error instanceof Error ? error.message : 'Intenta de nuevo.',
-      );
+      void notifyDialog({
+        title: 'No se pudo cerrar el turno',
+        message: error instanceof Error ? error.message : 'Intenta de nuevo.',
+        tone: 'danger',
+      });
     } finally {
       setSaving(false);
     }
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (result.status === 'balanced') {
-      void performClose();
+      await performClose();
       return;
     }
 
@@ -101,16 +103,16 @@ function CloseShiftContent({ shiftId, expectedCash, onClosed }: ContentProps) {
         ? `Faltan ${formatCurrency(result.amount)} en la caja.`
         : `Sobran ${formatCurrency(result.amount)} en la caja.`;
 
-    Alert.alert('La caja no cuadra', `${detail} ¿Cerrar el turno de todos modos?`, [
-      { text: 'Revisar conteo', style: 'cancel' },
-      {
-        text: 'Cerrar turno',
-        style: 'destructive',
-        onPress: () => {
-          void performClose();
-        },
-      },
-    ]);
+    const confirmed = await confirmDialog({
+      title: 'La caja no cuadra',
+      message: `${detail} ¿Cerrar el turno de todos modos?`,
+      confirmLabel: 'Cerrar turno',
+      cancelLabel: 'Revisar conteo',
+      tone: 'warning',
+    });
+    if (confirmed) {
+      await performClose();
+    }
   };
 
   return (
@@ -139,7 +141,13 @@ function CloseShiftContent({ shiftId, expectedCash, onClosed }: ContentProps) {
         <BillCounter counts={counts} onSet={setQuantity} onAdjust={adjust} />
       </BottomSheetScrollView>
 
-      <Button label="Cerrar turno" loading={saving} onPress={submit} />
+      <Button
+        label="Cerrar turno"
+        loading={saving}
+        onPress={() => {
+          void submit();
+        }}
+      />
     </View>
   );
 }
