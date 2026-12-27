@@ -1,4 +1,4 @@
-import { ArrowLeftRight, History, Pencil } from 'lucide-react-native';
+import { ArrowLeftRight, History, Pencil, Trash2 } from 'lucide-react-native';
 import type { RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppSheet, type AppSheetHandle } from '@/components/sheet/AppSheet';
@@ -7,9 +7,9 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { stockLevel } from '@/domain/inventory';
 import type { ProductWithPresentations } from '@/domain/models/product';
+import { ProductPhoto } from '@/features/products/components/ProductPhoto';
 import { formatQuantity } from '@/lib/format';
 import { radius, spacing } from '@/theme';
-import { ProductPhoto } from '@/features/products/components/ProductPhoto';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -17,6 +17,7 @@ type Props = {
   onRegister: (item: ProductWithPresentations) => void;
   onHistory: (item: ProductWithPresentations) => void;
   onEdit: (item: ProductWithPresentations) => void;
+  onDelete: (item: ProductWithPresentations) => void;
   onDismiss: () => void;
 };
 
@@ -26,6 +27,7 @@ export function ProductActionsSheet({
   onRegister,
   onHistory,
   onEdit,
+  onDelete,
   onDismiss,
 }: Props) {
   return (
@@ -36,6 +38,7 @@ export function ProductActionsSheet({
           onRegister={onRegister}
           onHistory={onHistory}
           onEdit={onEdit}
+          onDelete={onDelete}
         />
       ) : null}
     </AppSheet>
@@ -47,14 +50,16 @@ type ContentProps = {
   onRegister: (item: ProductWithPresentations) => void;
   onHistory: (item: ProductWithPresentations) => void;
   onEdit: (item: ProductWithPresentations) => void;
+  onDelete: (item: ProductWithPresentations) => void;
 };
 
-function ActionsContent({ item, onRegister, onHistory, onEdit }: ContentProps) {
+function ActionsContent({ item, onRegister, onHistory, onEdit, onDelete }: ContentProps) {
   const level = stockLevel(item.stockMilli, item.minStockMilli);
 
   return (
     <View style={styles.content}>
       <ProductPhoto uri={item.photoUri} name={item.name} style={styles.photo} />
+
       <View style={styles.info}>
         <AppText variant="display">{`${formatQuantity(item.stockMilli)} ${item.baseUnit}`}</AppText>
         {level === 'out' ? <Badge label="Sin stock" tone="danger" /> : null}
@@ -81,12 +86,18 @@ function ActionsContent({ item, onRegister, onHistory, onEdit }: ContentProps) {
         onPress={() => onHistory(item)}
       />
       <Button label="Editar producto" icon={Pencil} variant="ghost" onPress={() => onEdit(item)} />
+      <Button
+        label="Eliminar producto"
+        icon={Trash2}
+        variant="danger"
+        onPress={() => onDelete(item)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   content: { gap: spacing.md },
-  info: { gap: spacing.sm, marginBottom: spacing.sm },
   photo: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.lg },
+  info: { gap: spacing.sm, marginBottom: spacing.sm },
 });

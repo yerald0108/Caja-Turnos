@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useRef } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import type { AppSheetHandle } from '@/components/sheet/AppSheet';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';

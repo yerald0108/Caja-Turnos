@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Screen } from '@/components/layout/Screen';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { AppText } from '@/components/ui/AppText';
@@ -85,15 +85,15 @@ export function ProductForm({ productId, initialValues, categories, stockMilli, 
     }
   });
 
-  const confirmArchive = async () => {
+  const confirmDelete = async () => {
     if (!productId) {
       return;
     }
     const confirmed = await confirmDialog({
-      title: 'Archivar producto',
+      title: 'Eliminar producto',
       message:
-        'Dejará de aparecer para vender, pero las ventas y el historial anteriores se conservan.',
-      confirmLabel: 'Archivar',
+        'Dejará de aparecer en Vender e Inventario. Las ventas y los reportes anteriores se conservan.',
+      confirmLabel: 'Eliminar',
       tone: 'danger',
     });
     if (!confirmed) {
@@ -103,10 +103,10 @@ export function ProductForm({ productId, initialValues, categories, stockMilli, 
     try {
       await archiveProduct(productId);
       haptics.success();
-      toast.info('Producto archivado');
+      toast.info('Producto eliminado');
       router.back();
     } catch {
-      void notifyDialog({ title: 'No se pudo archivar', message: 'Intenta de nuevo.', tone: 'danger' });
+      void notifyDialog({ title: 'No se pudo eliminar', message: 'Intenta de nuevo.', tone: 'danger' });
     }
   };
 
@@ -313,10 +313,10 @@ export function ProductForm({ productId, initialValues, categories, stockMilli, 
 
         {isEditing ? (
           <Button
-            label="Archivar producto"
-            variant="ghost"
+            label="Eliminar producto"
+            variant="danger"
             onPress={() => {
-              void confirmArchive();
+              void confirmDelete();
             }}
           />
         ) : null}

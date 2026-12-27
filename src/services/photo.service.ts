@@ -1,4 +1,4 @@
-import * as ImageManipulator from 'expo-image-manipulator';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { fitWithin } from '@/domain/photo';
 
@@ -20,6 +20,13 @@ export const PRODUCT_PHOTO_OPTIONS: PhotoOptions = {
   quality: 0.7,
   allowsEditing: true,
   aspect: [4, 3],
+};
+
+/** Evidencia de una transferencia: más grande que la foto de un producto, para poder leer el mensaje. */
+export const EVIDENCE_PHOTO_OPTIONS: PhotoOptions = {
+  maxSide: 1024,
+  quality: 0.65,
+  allowsEditing: false,
 };
 
 /** Tamaño máximo del texto base64 de una foto ya reducida (unos 450 KB). */
@@ -65,7 +72,7 @@ export async function takePhoto(
   }
   const image = await context.renderAsync();
   const saved = await image.saveAsync({
-    format: ImageManipulator.SaveFormat.JPEG,
+    format: SaveFormat.JPEG,
     compress: options.quality,
     base64: true,
   });
@@ -78,10 +85,3 @@ export async function takePhoto(
   }
   return `data:image/jpeg;base64,${saved.base64}`;
 }
-
-/** Evidencia de una transferencia: más grande que la foto de un producto, para poder leer el mensaje. */
-export const EVIDENCE_PHOTO_OPTIONS: PhotoOptions = {
-  maxSide: 1024,
-  quality: 0.65,
-  allowsEditing: false,
-};

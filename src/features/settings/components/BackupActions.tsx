@@ -1,6 +1,8 @@
 import { Download, History, Upload } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
+import { toast } from '@/components/toast/toast';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -21,8 +23,6 @@ import {
   type BackupInspection,
 } from '@/services/backup.service';
 import { spacing } from '@/theme';
-import { toast } from '@/components/toast/toast';
-import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 
 type Busy = 'export' | 'import' | 'previous' | null;
 
@@ -52,19 +52,28 @@ export function BackupActions({ onImported }: Props) {
   const [busy, setBusy] = useState<Busy>(null);
   const [lastBackupAt, setLastBackupAt] = useState<number | null>(null);
   const [autoBackupAt, setAutoBackupAt] = useState<number | null>(null);
-
-  const refresh = useCallback(async () => {
-    try {
-      setLastBackupAt(await loadLastBackupAt());
-    } catch {
-      setLastBackupAt(null);
-    }
-    setAutoBackupAt(latestAutoBackupTime());
-  }, []);
+  /** Cambia cuando hay que volver a leer las fechas. */
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let cancelled = false;
+    Promise.all([
+      loadLastBackupAt().catch(() => null),
+      Promise.resolve().then(() => latestAutoBackupTime()),
+    ])
+      .then(([last, auto]) => {
+        if (!cancelled) {
+          setLastBackupAt(last);
+          setAutoBackupAt(auto);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [version]);
+
+  const refresh = () => setVersion((value) => value + 1);
 
   const doExport = async () => {
     setBusy('export');
@@ -72,7 +81,7 @@ export function BackupActions({ onImported }: Props) {
       await exportBackup();
       haptics.success();
       toast.success('Respaldo exportado', 'Guárdalo en un lugar seguro.');
-      await refresh();
+      refresh();
     } catch (error: unknown) {
       haptics.error();
       void notifyDialog({
@@ -105,7 +114,7 @@ export function BackupActions({ onImported }: Props) {
         useSettingsStore.getState().load(),
       ]);
       haptics.success();
-      await refresh();
+      refresh();
       onImported();
       toast.success('Respaldo importado', 'Se guardó una copia automática de los datos anteriores.');
     } catch (error: unknown) {

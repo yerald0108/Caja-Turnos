@@ -18,6 +18,10 @@ import { CategoryChips } from '@/features/products/components/CategoryChips';
 import { ProductCard } from '@/features/products/components/ProductCard';
 import { useCatalog } from '@/features/products/hooks/useProducts';
 import { colors, spacing } from '@/theme';
+import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
+import { toast } from '@/components/toast/toast';
+import { haptics } from '@/lib/haptics';
+import { archiveProduct } from '@/services/product.service';
 
 export default function InventoryScreen() {
   const router = useRouter();
@@ -52,6 +56,33 @@ export default function InventoryScreen() {
   }, [movementTarget]);
 
   const openNewProduct = () => router.push('/product/new');
+
+  const deleteProduct = async (item: ProductWithPresentations) => {
+    haptics.warning();
+    const confirmed = await confirmDialog({
+      title: 'Eliminar producto',
+      message: `"${item.name}" dejará de aparecer en Vender e Inventario. Las ventas y los reportes anteriores se conservan.`,
+      confirmLabel: 'Eliminar',
+      tone: 'danger',
+    });
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      await archiveProduct(item.id);
+      haptics.success();
+      actionsSheet.current?.dismiss();
+      toast.info('Producto eliminado', item.name);
+      await reload();
+    } catch {
+      void notifyDialog({
+        title: 'No se pudo eliminar',
+        message: 'Intenta de nuevo.',
+        tone: 'danger',
+      });
+    }
+  };
 
   if (error) {
     return (
@@ -162,6 +193,9 @@ export default function InventoryScreen() {
         onEdit={(item) => {
           actionsSheet.current?.dismiss();
           router.push(`/product/${item.id}`);
+        }}
+        onDelete={(item) => {
+          void deleteProduct(item);
         }}
         onDismiss={() => {
           setActionsTarget(null);
