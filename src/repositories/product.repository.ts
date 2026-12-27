@@ -8,6 +8,7 @@ type ProductRow = {
   base_unit: string;
   cost_per_base_milli: number;
   min_stock_milli: number;
+  photo_uri: string | null;
   is_active: number;
   created_at: number;
   updated_at: number;
@@ -23,6 +24,7 @@ function toProduct(row: ProductRow): Product {
     baseUnit: row.base_unit,
     costPerBaseMilli: row.cost_per_base_milli,
     minStockMilli: row.min_stock_milli,
+    photoUri: row.photo_uri,
     isActive: row.is_active === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -89,20 +91,23 @@ export type NewProductRow = {
   baseUnit: string;
   costPerBaseMilli: number;
   minStockMilli: number;
+  photoUri: string | null;
   now: number;
 };
 
 export async function insertProduct(db: DbExecutor, product: NewProductRow): Promise<void> {
   await db.runAsync(
     `INSERT INTO products
-       (id, name, category, base_unit, cost_per_base_milli, min_stock_milli, is_active, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+       (id, name, category, base_unit, cost_per_base_milli, min_stock_milli, photo_uri,
+        is_active, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
     product.id,
     product.name,
     product.category,
     product.baseUnit,
     product.costPerBaseMilli,
     product.minStockMilli,
+    product.photoUri,
     product.now,
     product.now,
   );
@@ -114,6 +119,7 @@ export type ProductUpdate = {
   category: string | null;
   costPerBaseMilli: number;
   minStockMilli: number;
+  photoUri: string | null;
   now: number;
 };
 
@@ -121,12 +127,14 @@ export type ProductUpdate = {
 export async function updateProductFields(db: DbExecutor, update: ProductUpdate): Promise<void> {
   await db.runAsync(
     `UPDATE products
-        SET name = ?, category = ?, cost_per_base_milli = ?, min_stock_milli = ?, updated_at = ?
+        SET name = ?, category = ?, cost_per_base_milli = ?, min_stock_milli = ?,
+            photo_uri = ?, updated_at = ?
       WHERE id = ?`,
     update.name,
     update.category,
     update.costPerBaseMilli,
     update.minStockMilli,
+    update.photoUri,
     update.now,
     update.id,
   );

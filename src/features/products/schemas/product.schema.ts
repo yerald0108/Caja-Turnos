@@ -21,6 +21,8 @@ export const productFormSchema = z
   .object({
     name: z.string().trim().min(1, 'Escribe el nombre del producto').max(60, 'Máximo 60 caracteres'),
     category: z.string().trim().max(30, 'Máximo 30 caracteres'),
+    /** Foto como "data URI". Vacío significa que el producto no tiene foto. */
+    photoUri: z.string(),
     baseUnit: z.string().trim().min(1, 'Indica la unidad base').max(20, 'Máximo 20 caracteres'),
     cost: z
       .string()
@@ -48,6 +50,7 @@ export function emptyFormValues(): ProductFormValues {
   return {
     name: '',
     category: '',
+    photoUri: '',
     baseUnit: '',
     cost: '',
     minStock: '',
@@ -60,6 +63,7 @@ export function toFormValues(product: ProductWithPresentations): ProductFormValu
   return {
     name: product.name,
     category: product.category ?? '',
+    photoUri: product.photoUri ?? '',
     baseUnit: product.baseUnit,
     cost: quantityToInput(product.costPerBaseMilli),
     minStock: product.minStockMilli > 0 ? quantityToInput(product.minStockMilli) : '',
@@ -78,6 +82,7 @@ export function toProductDraft(values: ProductFormValues): ProductDraft {
   return {
     name: values.name.trim(),
     category: category === '' ? null : category,
+    photoUri: values.photoUri === '' ? null : values.photoUri,
     baseUnit: values.baseUnit.trim(),
     costPerBaseMilli: parseQuantityInput(values.cost) ?? 0,
     minStockMilli: values.minStock.trim() === '' ? 0 : (parseQuantityInput(values.minStock) ?? 0),

@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/Button';
 import { stockLevel } from '@/domain/inventory';
 import type { ProductWithPresentations } from '@/domain/models/product';
 import { formatQuantity } from '@/lib/format';
-import { spacing } from '@/theme';
+import { radius, spacing } from '@/theme';
+import { ProductPhoto } from '@/features/products/components/ProductPhoto';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -53,6 +54,7 @@ function ActionsContent({ item, onRegister, onHistory, onEdit }: ContentProps) {
 
   return (
     <View style={styles.content}>
+      <ProductPhoto uri={item.photoUri} name={item.name} style={styles.photo} />
       <View style={styles.info}>
         <AppText variant="display">{`${formatQuantity(item.stockMilli)} ${item.baseUnit}`}</AppText>
         {level === 'out' ? <Badge label="Sin stock" tone="danger" /> : null}
@@ -86,4 +88,5 @@ function ActionsContent({ item, onRegister, onHistory, onEdit }: ContentProps) {
 const styles = StyleSheet.create({
   content: { gap: spacing.md },
   info: { gap: spacing.sm, marginBottom: spacing.sm },
+  photo: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.lg },
 });

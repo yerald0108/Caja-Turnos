@@ -25,6 +25,7 @@ import { colors, spacing } from '@/theme';
 import { PresentationEditor } from './PresentationEditor';
 import { toast } from '@/components/toast/toast';
 import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
+import { ProductPhotoField } from './ProductPhotoField';
 
 type Props = {
   /** Id del producto al editar; null al crear. */
@@ -53,6 +54,8 @@ export function ProductForm({ productId, initialValues, categories, stockMilli, 
   const { fields, append, remove } = useFieldArray({ control, name: 'presentations' });
   const unitValue = useWatch({ control, name: 'baseUnit' });
   const categoryValue = useWatch({ control, name: 'category' });
+  const photoValue = useWatch({ control, name: 'photoUri' });
+  const nameValue = useWatch({ control, name: 'name' });
 
   const listError = errors.presentations?.root?.message ?? errors.presentations?.message;
 
@@ -121,6 +124,11 @@ export function ProductForm({ productId, initialValues, categories, stockMilli, 
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        <ProductPhotoField
+          value={photoValue}
+          name={nameValue}
+          onChange={(uri) => setValue('photoUri', uri, { shouldDirty: true })}
+        />
         <View style={styles.section}>
           <Controller
             control={control}

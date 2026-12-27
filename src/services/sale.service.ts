@@ -36,6 +36,7 @@ import { insertStockMovement } from '@/repositories/stock-movement.repository';
 import { SETTING_KEYS } from '@/constants/app';
 import { parseStockPolicy } from '@/constants/stock-policy';
 import { getSetting } from '@/repositories/settings.repository';
+import { getEvidenceUri } from '@/repositories/evidence.repository';
 
 
 const CORRECTION_REASON = 'Corregida';
@@ -74,6 +75,8 @@ export type SaleDetail = {
   replaces: { id: string; number: number } | null;
   /** Venta que corrigió a esta, si fue corregida. */
   replacedBy: { id: string; number: number } | null;
+  /** Foto de evidencia de la transferencia, si tiene. */
+  evidenceUri: string | null;
 };
 
 export type CorrectionDraft = {
@@ -322,11 +325,12 @@ export async function loadSaleDetail(saleId: string): Promise<SaleDetail | null>
     return null;
   }
 
-  const [items, shift, replaced, replacement] = await Promise.all([
+  const [items, shift, replaced, replacement, evidenceUri] = await Promise.all([
     listSaleItems(db, saleId),
     getShiftById(db, sale.shiftId),
     sale.replacesSaleId ? getSaleById(db, sale.replacesSaleId) : Promise.resolve(null),
     findReplacementSale(db, saleId),
+    getEvidenceUri(db, saleId),
   ]);
 
   return {
@@ -335,6 +339,7 @@ export async function loadSaleDetail(saleId: string): Promise<SaleDetail | null>
     shiftIsOpen: shift?.status === 'open',
     replaces: replaced ? { id: replaced.id, number: replaced.number } : null,
     replacedBy: replacement,
+    evidenceUri,
   };
 }
 

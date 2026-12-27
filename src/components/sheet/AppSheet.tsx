@@ -20,6 +20,8 @@ type Props = {
   snapPoints?: (string | number)[];
   /** Usar true cuando el contenido tiene su propia lista con desplazamiento. */
   scrollable?: boolean;
+  /** "push": se abre encima de otra hoja sin esconderla, y al cerrarse se vuelve a ella. */
+  stackBehavior?: 'push' | 'switch' | 'replace';
   onDismiss?: () => void;
 };
 
@@ -29,6 +31,7 @@ export function AppSheet({
   children,
   snapPoints,
   scrollable = false,
+  stackBehavior,
   onDismiss,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -72,6 +75,7 @@ export function AppSheet({
       maxDynamicContentSize={height * 0.9}
       enablePanDownToClose
       enableContentPanningGesture={!scrollable}
+      stackBehavior={stackBehavior}
       backdropComponent={renderBackdrop}
       backgroundStyle={styles.background}
       handleIndicatorStyle={styles.handle}

@@ -17,6 +17,7 @@ import { prepareCorrection, type SaleDetail } from '@/services/sale.service';
 import { colors, spacing } from '@/theme';
 import { VoidSaleSheet } from './VoidSaleSheet';
 import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
+import { TransferEvidenceSection } from './TransferEvidenceSection';
 
 type Props = {
   detail: SaleDetail;
@@ -155,6 +156,17 @@ export function SaleDetailView({ detail, onChanged }: Props) {
           ) : null}
           {!voided ? <DetailRow label="Ganancia" value={formatCurrency(profit)} /> : null}
         </Card>
+
+        {sale.paymentMethod === 'transfer' ? (
+          <Card style={styles.card}>
+            <TransferEvidenceSection
+              saleId={sale.id}
+              initialUri={detail.evidenceUri}
+              editable={canModify}
+              onChanged={onChanged}
+            />
+          </Card>
+        ) : null}
 
         {canModify ? (
           <View style={styles.actions}>

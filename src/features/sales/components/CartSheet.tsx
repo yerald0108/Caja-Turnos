@@ -1,28 +1,30 @@
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { CircleCheck, Pause } from 'lucide-react-native';
+import { Pause } from 'lucide-react-native';
 import { useMemo, useRef, useState, type RefObject } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 import { AppSheet, type AppSheetHandle } from '@/components/sheet/AppSheet';
+import { toast } from '@/components/toast/toast';
 import { AppText } from '@/components/ui/AppText';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Divider } from '@/components/ui/Divider';
-import { Badge } from '@/components/ui/Badge';
 import { calculateChange } from '@/domain/change';
 import type { ProductWithPresentations } from '@/domain/models/product';
 import { findStockShortages } from '@/domain/sale-totals';
 import { parseCashReceived, stockByProduct } from '@/features/sales/cart';
 import { useCart } from '@/features/sales/hooks/useCart';
+import { useChargeSale } from '@/features/sales/hooks/useChargeSale';
 import { useCartStore } from '@/features/sales/store/cart.store';
+import { useSettingsStore } from '@/features/settings/store/settings.store';
 import { formatCurrency, formatQuantity } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
-import { completeSale, type CompletedSale } from '@/services/sale.service';
-import { colors, radius, spacing } from '@/theme';
+import type { CompletedSale } from '@/services/sale.service';
+import { spacing } from '@/theme';
 import { CartLineRow } from './CartLineRow';
 import { PaymentSection } from './PaymentSection';
 import { QrSheet } from './QrSheet';
-import { useSettingsStore } from '@/features/settings/store/settings.store';
-import { toast } from '@/components/toast/toast';
-import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
+import { SaleDone } from './SaleDone';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -34,6 +36,7 @@ type Props = {
 
 export function CartSheet({ sheetRef, shiftId, items, onChanged }: Props) {
   const qrSheet = useRef<AppSheetHandle>(null);
+  const { resolved } = useCart(items);
 
   return (
     <>
@@ -46,7 +49,7 @@ export function CartSheet({ sheetRef, shiftId, items, onChanged }: Props) {
           onShowQr={() => qrSheet.current?.present()}
         />
       </AppSheet>
-      <QrSheet sheetRef={qrSheet} />
+      <QrSheet sheetRef={qrSheet} amount={resolved.totals.total} />
     </>
   );
 }
@@ -54,19 +57,17 @@ export function CartSheet({ sheetRef, shiftId, items, onChanged }: Props) {
 type ContentProps = Props & { onShowQr: () => void };
 
 function CartContent({ sheetRef, shiftId, items, onChanged, onShowQr }: ContentProps) {
-  const { lines, resolved } = useCart(items);
+  const { lines, index, resolved } = useCart(items);
   const paymentMethod = useCartStore((state) => state.paymentMethod);
   const cashText = useCartStore((state) => state.cashReceivedText);
-  const activeHeldId = useCartStore((state) => state.activeHeldId);
   const correction = useCartStore((state) => state.correction);
+  const stockPolicy = useSettingsStore((state) => state.stockPolicy);
   const setQuantity = useCartStore((state) => state.setQuantity);
   const setPaymentMethod = useCartStore((state) => state.setPaymentMethod);
   const setCashText = useCartStore((state) => state.setCashReceivedText);
 
-  const [saving, setSaving] = useState(false);
+  const { saving, charge } = useChargeSale({ shiftId, onChanged });
   const [done, setDone] = useState<CompletedSale | null>(null);
-
-  const stockPolicy = useSettingsStore((state) => state.stockPolicy);
 
   const { totals } = resolved;
   const total = totals.total;
@@ -85,31 +86,10 @@ function CartContent({ sheetRef, shiftId, items, onChanged, onShowQr }: ContentP
 
   const dismiss = () => sheetRef.current?.dismiss();
 
-  const charge = async () => {
-    setSaving(true);
-    try {
-      const result = await completeSale({
-        shiftId,
-        paymentMethod,
-        cashReceived: paymentMethod === 'cash' ? received : null,
-        lines,
-        heldSaleId: activeHeldId,
-        correctingSaleId: correction?.saleId ?? null,
-      });
-      haptics.success();
-      useCartStore.getState().finishSale();
-      onChanged();
+  const submit = async () => {
+    const result = await charge(paymentMethod, paymentMethod === 'cash' ? received : null);
+    if (result) {
       setDone(result);
-    } catch (error: unknown) {
-      haptics.error();
-      onChanged();
-      void notifyDialog({
-        title: 'No se pudo cobrar',
-        message: error instanceof Error ? error.message : 'Intenta de nuevo.',
-        tone: 'danger',
-      });
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -143,12 +123,16 @@ function CartContent({ sheetRef, shiftId, items, onChanged, onShowQr }: ContentP
       dismiss();
       toast.info('Venta descartada');
     } catch {
-      void notifyDialog({ title: 'No se pudo descartar', message: 'Intenta de nuevo.', tone: 'danger' });
+      void notifyDialog({
+        title: 'No se pudo descartar',
+        message: 'Intenta de nuevo.',
+        tone: 'danger',
+      });
     }
   };
 
   if (done) {
-    return <SaleDone sale={done} onClose={dismiss} />;
+    return <SaleDone sale={done} onClose={dismiss} fillHeight />;
   }
 
   if (lines.length === 0) {
@@ -178,11 +162,12 @@ function CartContent({ sheetRef, shiftId, items, onChanged, onShowQr }: ContentP
         ) : null}
 
         <View>
-          {totals.lines.map((line, index) => (
+          {totals.lines.map((line, position) => (
             <View key={line.presentationId}>
-              {index > 0 ? <Divider /> : null}
+              {position > 0 ? <Divider /> : null}
               <CartLineRow
                 line={line}
+                photoUri={index.get(line.presentationId)?.product.photoUri ?? null}
                 insufficientStock={shortProducts.has(line.productId)}
                 onChangeQuantity={setQuantity}
               />
@@ -243,48 +228,11 @@ function CartContent({ sheetRef, shiftId, items, onChanged, onShowQr }: ContentP
           disabled={!canCharge}
           loading={saving}
           onPress={() => {
-            void charge();
+            void submit();
           }}
           style={styles.chargeButton}
         />
       </View>
-    </View>
-  );
-}
-
-function SaleDone({ sale, onClose }: { sale: CompletedSale; onClose: () => void }) {
-  return (
-    <View style={styles.fill}>
-      <View style={styles.doneWrap}>
-        <View style={styles.doneIcon}>
-          <CircleCheck size={40} color={colors.success} strokeWidth={1.75} />
-        </View>
-        <AppText variant="title">{`Venta #${sale.number} cobrada`}</AppText>
-        <AppText variant="price" tone="secondary">
-          {formatCurrency(sale.total)}
-        </AppText>
-        {sale.replacedNumber !== null ? (
-          <AppText variant="caption" tone="muted">
-            {`Reemplaza la venta #${sale.replacedNumber}, que quedó anulada`}
-          </AppText>
-        ) : null}
-
-        {sale.change !== null ? (
-          <View style={styles.changeBox}>
-            <AppText variant="bodyStrong" tone="success">
-              {sale.change > 0 ? 'Entrega de vuelto' : 'Sin vuelto'}
-            </AppText>
-            {sale.change > 0 ? (
-              <AppText variant="display" tone="success">
-                {formatCurrency(sale.change)}
-              </AppText>
-            ) : null}
-          </View>
-        ) : (
-          <AppText tone="secondary">Pago por transferencia</AppText>
-        )}
-      </View>
-      <Button label="Listo" onPress={onClose} />
     </View>
   );
 }
@@ -298,23 +246,4 @@ const styles = StyleSheet.create({
   chargeButton: { flex: 2 },
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   centerText: { textAlign: 'center' },
-  doneWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  doneIcon: {
-    width: 84,
-    height: 84,
-    borderRadius: radius.pill,
-    backgroundColor: colors.successSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-  },
-  changeBox: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    gap: spacing.xs,
-    padding: spacing.xl,
-    marginTop: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.successSoft,
-  },
 });

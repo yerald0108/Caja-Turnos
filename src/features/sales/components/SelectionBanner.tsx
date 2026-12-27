@@ -17,11 +17,13 @@ type Props = {
   selection: Selection | null;
   /** Unidades de ese producto que hay ahora en la venta, en milésimas. */
   count: number;
+  /** Distancia desde el borde inferior de la pantalla Vender. */
+  bottomOffset: number;
 };
 
 const VISIBLE_MS = 2600;
 
-export function SelectionBanner({ selection, count }: Props) {
+export function SelectionBanner({ selection, count, bottomOffset }: Props) {
   const [opacity] = useState(() => new Animated.Value(0));
   const key = selection?.key ?? null;
 
@@ -53,7 +55,7 @@ export function SelectionBanner({ selection, count }: Props) {
   return (
     <Animated.View
       accessibilityLiveRegion="polite"
-      style={[styles.wrap, { opacity, transform: [{ translateY }] }]}
+      style={[styles.wrap, { bottom: bottomOffset, opacity, transform: [{ translateY }] }]}
     >
       <View style={styles.card}>
         <View style={styles.texts}>
@@ -74,15 +76,11 @@ export function SelectionBanner({ selection, count }: Props) {
   );
 }
 
-/** Alto del botón grande + margen inferior + separación: deja el aviso justo encima de la barra Ver venta. */
-const ABOVE_CART_BAR = 58 + spacing.lg + spacing.md;
-
 const styles = StyleSheet.create({
   wrap: {
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: ABOVE_CART_BAR,
     // Solo informa: los toques pasan al contenido que queda debajo.
     pointerEvents: 'none',
   },

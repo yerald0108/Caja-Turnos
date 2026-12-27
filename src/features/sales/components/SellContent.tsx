@@ -1,13 +1,11 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ArrowRight, Package, Search, Trash2, TriangleAlert } from 'lucide-react-native';
+import { Package, Search, TriangleAlert } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 import type { AppSheetHandle } from '@/components/sheet/AppSheet';
 import { toast } from '@/components/toast/toast';
-import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { IconButton } from '@/components/ui/IconButton';
 import { SearchField } from '@/components/ui/SearchField';
 import {
   lastLineOfProduct,
@@ -24,16 +22,14 @@ import { useCart } from '@/features/sales/hooks/useCart';
 import { useNow } from '@/features/sales/hooks/useNow';
 import { useCartStore } from '@/features/sales/store/cart.store';
 import { useSettingsStore } from '@/features/settings/store/settings.store';
-import { formatCurrency } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { colors, spacing } from '@/theme';
 import { CartSheet } from './CartSheet';
 import { PausedSalesBar } from './PausedSalesBar';
 import { PresentationPickerSheet } from './PresentationPickerSheet';
 import { ProductGrid } from './ProductGrid';
+import { QuickCheckout } from './QuickCheckout';
 import { SelectionBanner, type Selection } from './SelectionBanner';
-
-const CART_BAR_SPACE = 96;
 
 export function SellContent({ shift }: { shift: Shift }) {
   const router = useRouter();
@@ -54,6 +50,8 @@ export function SellContent({ shift }: { shift: Shift }) {
   const [category, setCategory] = useState<string | null>(null);
   const [selected, setSelected] = useState<ProductWithPresentations | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
+  /** Alto que ocupa la barra de cobro rápido (0 si no se ve). */
+  const [barHeight, setBarHeight] = useState(0);
   const selectionKey = useRef(0);
   const cartSheet = useRef<AppSheetHandle>(null);
   const pickerSheet = useRef<AppSheetHandle>(null);
@@ -128,7 +126,6 @@ export function SellContent({ shift }: { shift: Shift }) {
   }
 
   const cartCount = lines.length;
-  const cartTotal = resolved.totals.total;
   const productIdOf = (presentationId: string) => index.get(presentationId)?.product.id;
 
   /** Muestra el aviso con la cantidad actual de ese producto en la venta. */
@@ -270,7 +267,7 @@ export function SellContent({ shift }: { shift: Shift }) {
         items={visible}
         header={header}
         empty={empty}
-        bottomPadding={cartCount > 0 ? CART_BAR_SPACE : spacing.xxxl}
+        bottomPadding={cartCount > 0 ? barHeight + spacing.lg : spacing.xxxl}
         unitsInSale={unitsInSale}
         onOpen={setSelected}
         onQuickAdd={quickAdd}
@@ -280,27 +277,21 @@ export function SellContent({ shift }: { shift: Shift }) {
       <SelectionBanner
         selection={selection}
         count={selection ? (unitsInSale.get(selection.productId) ?? 0) : 0}
+        bottomOffset={cartCount > 0 ? barHeight + spacing.sm : spacing.lg}
       />
 
-      {cartCount > 0 ? (
-        <View style={styles.cartBar}>
-          <IconButton
-            icon={Trash2}
-            size={58}
-            accessibilityLabel="Vaciar la venta"
-            onPress={() => {
-              void discardSale();
-            }}
-          />
-          <Button
-            label={`Ver venta (${cartCount}) · ${formatCurrency(cartTotal)}`}
-            trailingIcon={ArrowRight}
-            fullWidth={false}
-            style={styles.cartButton}
-            onPress={() => cartSheet.current?.present()}
-          />
-        </View>
-      ) : null}
+      <QuickCheckout
+        shiftId={shift.id}
+        items={items}
+        onChanged={() => {
+          void reload();
+        }}
+        onOpenCart={() => cartSheet.current?.present()}
+        onDiscard={() => {
+          void discardSale();
+        }}
+        onHeightChange={setBarHeight}
+      />
 
       <PresentationPickerSheet
         sheetRef={pickerSheet}
@@ -334,14 +325,4 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: { gap: spacing.lg, marginBottom: spacing.sm },
-  cartBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  cartButton: { flex: 1 },
 });

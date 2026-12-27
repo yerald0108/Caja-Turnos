@@ -15,6 +15,7 @@ import { formatCurrency, formatQuantity } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { colors, radius, spacing } from '@/theme';
 import { useSettingsStore } from '@/features/settings/store/settings.store';
+import { ProductPhoto } from '@/features/products/components/ProductPhoto';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -70,13 +71,21 @@ function PickerContent({ item, inCartBaseMilli, onAdd }: ContentProps) {
 
   return (
     <View style={styles.content}>
-      <AppText tone="secondary">
-        {available > 0
-          ? `${formatQuantity(available)} ${unit} disponibles`
-          : inCartBaseMilli > 0
-            ? 'Todo el stock ya está en la venta actual'
-            : 'Sin stock disponible'}
-      </AppText>
+      <View style={styles.top}>
+        <ProductPhoto
+          uri={item.photoUri}
+          name={item.name}
+          letterVariant="heading"
+          style={styles.photo}
+        />
+        <AppText tone="secondary" style={styles.flex}>
+          {available > 0
+            ? `${formatQuantity(available)} ${unit} disponibles`
+            : inCartBaseMilli > 0
+              ? 'Todo el stock ya está en la venta actual'
+              : 'Sin stock disponible'}
+        </AppText>
+      </View>
 
       <View style={styles.group}>
         <AppText variant="heading">Presentación</AppText>
@@ -175,4 +184,6 @@ const styles = StyleSheet.create({
   },
   optionIdle: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   optionSelected: { backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary },
+  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  photo: { width: 72, height: 72, borderRadius: radius.lg },
 });

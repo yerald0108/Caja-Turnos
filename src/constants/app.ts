@@ -8,6 +8,10 @@ export const SETTING_KEYS = {
   stockPolicy: 'stock_policy',
   lastBackupAt: 'last_backup_at',
   vibrationEnabled: 'vibration_enabled',
+  /** Número de tarjeta para transferencias, solo dígitos. */
+  transferCard: 'transfer_card',
+  /** Móvil a confirmar en las transferencias, solo dígitos. */
+  transferPhone: 'transfer_phone',
 } as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];

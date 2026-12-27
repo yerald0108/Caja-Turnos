@@ -2,19 +2,28 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import type { PricedLine } from '@/domain/sale-totals';
+import { ProductPhoto } from '@/features/products/components/ProductPhoto';
 import { formatCurrency } from '@/lib/format';
-import { spacing } from '@/theme';
+import { radius, spacing } from '@/theme';
 import { QuantityStepper } from './QuantityStepper';
 
 type Props = {
   line: PricedLine;
+  photoUri: string | null;
   insufficientStock: boolean;
   onChangeQuantity: (presentationId: string, quantityMilli: number) => void;
 };
 
-export function CartLineRow({ line, insufficientStock, onChangeQuantity }: Props) {
+export function CartLineRow({ line, photoUri, insufficientStock, onChangeQuantity }: Props) {
   return (
     <View style={styles.row}>
+      <ProductPhoto
+        uri={photoUri}
+        name={line.productName}
+        letterVariant="heading"
+        style={styles.photo}
+      />
+
       <View style={styles.info}>
         <AppText variant="bodyStrong" numberOfLines={1}>
           {line.productName}
@@ -40,10 +49,10 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: spacing.md,
     paddingVertical: spacing.md,
   },
+  photo: { width: 52, height: 52, borderRadius: radius.md },
   info: { flex: 1, gap: spacing.xs },
   side: { alignItems: 'flex-end', gap: spacing.sm },
 });

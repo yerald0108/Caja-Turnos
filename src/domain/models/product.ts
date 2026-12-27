@@ -10,6 +10,8 @@ export type Product = {
   costPerBaseMilli: number;
   /** Stock mínimo en milésimas de unidad base. 0 significa que no hay mínimo. */
   minStockMilli: number;
+  /** Foto del producto como "data URI", o null si no tiene. */
+  photoUri: string | null;
   isActive: boolean;
   createdAt: number;
   updatedAt: number;
@@ -38,6 +40,7 @@ export type ProductDraft = {
   baseUnit: string;
   costPerBaseMilli: number;
   minStockMilli: number;
+  photoUri: string | null;
   /** Solo se usa al crear el producto. */
   initialStockMilli: number;
   presentations: PresentationDraft[];

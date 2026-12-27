@@ -82,6 +82,7 @@ export async function createProduct(draft: ProductDraft): Promise<string> {
       baseUnit: draft.baseUnit,
       costPerBaseMilli: draft.costPerBaseMilli,
       minStockMilli: draft.minStockMilli,
+      photoUri: draft.photoUri,
       now,
     });
 
@@ -141,6 +142,7 @@ export async function updateProduct(id: string, draft: ProductDraft): Promise<vo
       category: draft.category,
       costPerBaseMilli: draft.costPerBaseMilli,
       minStockMilli: draft.minStockMilli,
+      photoUri: draft.photoUri,
       now,
     });
 

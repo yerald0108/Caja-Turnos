@@ -35,6 +35,14 @@ import { parseFlag, serializeFlag } from '../src/domain/preferences';
 import { matchesSearch } from '../src/domain/catalog-search';
 import { toastDurationMs } from '../src/lib/toast-duration';
 import { lastLineOfProduct, quantityAfterRemovingOne, unitsByProduct } from '../src/domain/cart-units';
+import { fitWithin } from '../src/domain/photo';
+import {
+  buildCopyText,
+  formatCardInput,
+  formatPhoneInput,
+  isValidCard,
+  isValidPhone,
+} from '../src/domain/transfer-details';
 
 let failures = 0;
 
@@ -477,6 +485,42 @@ check('Quitar una unidad de 3', quantityAfterRemovingOne(3000), 2000);
 check('Quitar la única unidad', quantityAfterRemovingOne(1000), 0);
 check('Quitar una unidad de 1,5', quantityAfterRemovingOne(1500), 500);
 check('Media unidad se quita entera', quantityAfterRemovingOne(500), 0);
+
+// ---------- Fotos ----------
+check('Foto horizontal grande se reduce por el ancho', fitWithin(4000, 3000, 480), { width: 480 });
+check('Foto vertical grande se reduce por el alto', fitWithin(3000, 4000, 480), { height: 480 });
+check('Foto cuadrada grande', fitWithin(2000, 2000, 480), { width: 480 });
+check('Foto pequeña no se toca', fitWithin(400, 300, 480), null);
+check('Foto justo del tamaño máximo no se toca', fitWithin(480, 360, 480), null);
+check('Medidas inválidas no se tocan', fitWithin(0, 300, 480), null);
+
+// ---------- Compra rápida: botones de efectivo ----------
+check('Botones para 144: justo y dos billetes', suggestCashAmounts(144, 2), [144, 200, 500]);
+check('Botones para 1000: justo y los dos billetes siguientes', suggestCashAmounts(1000, 2), [1000, 2000, 5000]);
+check('Botones para 500: el billete de 1000 es el primero mayor', suggestCashAmounts(500, 2), [500, 1000, 2000]);
+check('Botones para un total que ningún billete cubre', suggestCashAmounts(30000, 2), [30000]);
+check('Botones para un total de cero', suggestCashAmounts(0, 2), [0, 1, 3]);
+
+// ---------- Datos de la transferencia ----------
+check('Tarjeta se agrupa de 4 en 4', formatCardInput('9224959873843948'), '9224 9598 7384 3948');
+check('Tarjeta con espacios, guiones y sobrantes', formatCardInput('9224 9598-abc 7384 3948 99'), '9224 9598 7384 3948');
+check('Tarjeta a medias', formatCardInput('92249'), '9224 9');
+check('Tarjeta de cuatro dígitos sin espacio al final', formatCardInput('9224'), '9224');
+check('Móvil: solo dígitos y máximo 8', formatPhoneInput('5009-5329 77'), '50095329');
+check('Tarjeta vacía es válida', isValidCard(''), true);
+check('Tarjeta de 16 dígitos es válida', isValidCard('9224 9598 7384 3948'), true);
+check('Tarjeta de 15 dígitos no es válida', isValidCard('9224 9598 7384 394'), false);
+check('Móvil de 8 dígitos es válido', isValidPhone('50095329'), true);
+check('Móvil vacío es válido', isValidPhone(''), true);
+check('Móvil de 7 dígitos no es válido', isValidPhone('5009532'), false);
+check(
+  'Texto para copiar con los dos datos',
+  buildCopyText('9224959873843948', '50095329'),
+  '9224 9598 7384 3948\nConfirmar al teléfono: 50095329',
+);
+check('Texto para copiar solo con la tarjeta', buildCopyText('9224959873843948', ''), '9224 9598 7384 3948');
+check('Texto para copiar solo con el móvil', buildCopyText('', '50095329'), 'Confirmar al teléfono: 50095329');
+check('Sin datos no hay nada que copiar', buildCopyText('', ''), null);
 
 if (failures > 0) {
   throw new Error(`${failures} comprobaciones fallaron`);

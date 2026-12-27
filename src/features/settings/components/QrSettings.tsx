@@ -1,15 +1,17 @@
 import { Image } from 'expo-image';
 import { ImagePlus, QrCode, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
+import { toast } from '@/components/toast/toast';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Divider } from '@/components/ui/Divider';
 import { haptics } from '@/lib/haptics';
 import { chooseQrImage, clearQrImage, getQrImageUri } from '@/services/qr-image.service';
 import { colors, radius, spacing } from '@/theme';
-import { toast } from '@/components/toast/toast';
-import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
+import { TransferDetailsFields } from './TransferDetailsFields';
 
 type Props = { refreshKey: number };
 
@@ -68,16 +70,20 @@ export function QrSettings({ refreshKey }: Props) {
       setUri(null);
       toast.info('Código QR quitado');
     } catch {
-      void notifyDialog({ title: 'No se pudo quitar el QR', message: 'Intenta de nuevo.', tone: 'danger' });
+      void notifyDialog({
+        title: 'No se pudo quitar el QR',
+        message: 'Intenta de nuevo.',
+        tone: 'danger',
+      });
     }
   };
 
   return (
     <Card style={styles.card}>
       <View style={styles.texts}>
-        <AppText variant="heading">Código QR de transferencia</AppText>
+        <AppText variant="heading">Cobro por transferencia</AppText>
         <AppText tone="secondary">
-          Es la imagen que se muestra al cliente cuando paga por transferencia.
+          El QR y los datos que se muestran al cliente cuando paga por transferencia.
         </AppText>
       </View>
 
@@ -96,7 +102,7 @@ export function QrSettings({ refreshKey }: Props) {
       )}
 
       <Button
-        label={uri ? 'Cambiar foto' : 'Elegir foto'}
+        label={uri ? 'Cambiar foto del QR' : 'Elegir foto del QR'}
         icon={ImagePlus}
         variant={uri ? 'secondary' : 'primary'}
         loading={busy}
@@ -115,6 +121,10 @@ export function QrSettings({ refreshKey }: Props) {
           }}
         />
       ) : null}
+
+      <Divider />
+
+      <TransferDetailsFields refreshKey={refreshKey} />
     </Card>
   );
 }

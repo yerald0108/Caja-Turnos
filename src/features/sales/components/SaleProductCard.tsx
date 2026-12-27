@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { IconButton } from '@/components/ui/IconButton';
 import type { ProductWithPresentations } from '@/domain/models/product';
+import { ProductPhoto } from '@/features/products/components/ProductPhoto';
 import { useSettingsStore } from '@/features/settings/store/settings.store';
 import { formatCurrency, formatQuantity } from '@/lib/format';
 import { colors, radius, shadows, spacing } from '@/theme';
@@ -39,9 +40,7 @@ export function SaleProductCard({ item, unitsInSale, onOpen, onQuickAdd, onRemov
       style={[styles.card, blocked && styles.dimmed, inSale && styles.inSale]}
     >
       <View style={styles.tile}>
-        <AppText variant="display" tone="secondary">
-          {item.name.charAt(0).toUpperCase()}
-        </AppText>
+        <ProductPhoto uri={item.photoUri} name={item.name} style={StyleSheet.absoluteFill} />
 
         {inSale ? (
           <>
@@ -100,10 +99,8 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.6 },
   inSale: { borderColor: colors.primary },
   tile: {
-    height: 84,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surfaceMuted,
+    height: 104,
+    overflow: 'hidden',
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
   },

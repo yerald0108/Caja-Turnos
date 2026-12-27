@@ -25,7 +25,14 @@
       "expo-sharing",
       "expo-image",
       "expo-font",
-      "expo-splash-screen"
+      "expo-splash-screen",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Caja Turnos usa la cámara para fotografiar productos y comprobantes de transferencia.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

@@ -5,7 +5,8 @@ import { Card } from '@/components/ui/Card';
 import { stockLevel } from '@/domain/inventory';
 import type { ProductWithPresentations } from '@/domain/models/product';
 import { formatCurrency, formatQuantity } from '@/lib/format';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing } from '@/theme';
+import { ProductPhoto } from './ProductPhoto';
 
 type Props = {
   item: ProductWithPresentations;
@@ -29,9 +30,7 @@ export function ProductCard({ item, onPress }: Props) {
       style={styles.card}
     >
       <View style={styles.tile}>
-        <AppText variant="display" tone="secondary">
-          {item.name.charAt(0).toUpperCase()}
-        </AppText>
+        <ProductPhoto uri={item.photoUri} name={item.name} style={StyleSheet.absoluteFill} />
       </View>
 
       <View style={styles.body}>
@@ -61,10 +60,8 @@ export function ProductCard({ item, onPress }: Props) {
 const styles = StyleSheet.create({
   card: { width: '48%' },
   tile: {
-    height: 92,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surfaceMuted,
+    height: 104,
+    overflow: 'hidden',
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
   },
