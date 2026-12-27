@@ -18,6 +18,7 @@ import { formatCurrency } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { loadOpeningContext, openShift } from '@/services/shift.service';
 import { spacing } from '@/theme';
+import { toast } from '@/components/toast/toast';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -93,6 +94,7 @@ function OpenShiftForm({ onOpened }: { onOpened: (shift: Shift) => void }) {
     try {
       const shift = await openShift(parseMoneyInput(values.openingCash) ?? 0);
       haptics.success();
+      toast.success('Turno abierto', `Caja inicial ${formatCurrency(shift.openingCash)}`);
       onOpened(shift);
     } catch (error: unknown) {
       if (hasErrorCode(error, 'SHIFT_ALREADY_OPEN')) {

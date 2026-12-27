@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { haptics } from '@/lib/haptics';
 import { chooseQrImage, clearQrImage, getQrImageUri } from '@/services/qr-image.service';
 import { colors, radius, spacing } from '@/theme';
+import { toast } from '@/components/toast/toast';
 
 type Props = { refreshKey: number };
 
@@ -36,6 +37,7 @@ export function QrSettings({ refreshKey }: Props) {
       if (next) {
         setUri(next);
         haptics.success();
+        toast.success('Código QR guardado');
       }
     } catch (error: unknown) {
       haptics.error();
@@ -56,7 +58,10 @@ export function QrSettings({ refreshKey }: Props) {
         style: 'destructive',
         onPress: () => {
           clearQrImage()
-            .then(() => setUri(null))
+            .then(() => {
+              setUri(null);
+              toast.info('Código QR quitado');
+            })
             .catch(() => Alert.alert('No se pudo quitar el QR', 'Intenta de nuevo.'));
         },
       },

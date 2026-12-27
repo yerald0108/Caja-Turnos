@@ -21,6 +21,7 @@ import {
   type BackupInspection,
 } from '@/services/backup.service';
 import { spacing } from '@/theme';
+import { toast } from '@/components/toast/toast';
 
 type Busy = 'export' | 'import' | 'previous' | null;
 
@@ -76,6 +77,7 @@ export function BackupActions({ onImported }: Props) {
     try {
       await exportBackup();
       haptics.success();
+      toast.success('Respaldo exportado', 'Guárdalo en un lugar seguro.');
       await refresh();
     } catch (error: unknown) {
       haptics.error();
@@ -107,10 +109,7 @@ export function BackupActions({ onImported }: Props) {
       haptics.success();
       await refresh();
       onImported();
-      Alert.alert(
-        'Respaldo importado',
-        'Los datos del respaldo ya están en este teléfono. Se guardó una copia automática de los anteriores.',
-      );
+      toast.success('Respaldo importado', 'Se guardó una copia automática de los datos anteriores.');
     } catch (error: unknown) {
       haptics.error();
       Alert.alert('No se pudo importar el respaldo', messageOf(error));

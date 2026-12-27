@@ -24,6 +24,8 @@ import {
 import { haptics } from '@/lib/haptics';
 import { addCashMovement } from '@/services/shift.service';
 import { spacing } from '@/theme';
+import { toast } from '@/components/toast/toast';
+import { formatCurrency } from '@/lib/format';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -63,8 +65,13 @@ function CashMovementForm({ shiftId, onSaved }: { shiftId: string; onSaved: () =
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      await addCashMovement(shiftId, toCashMovementInput(values));
+      const input = toCashMovementInput(values);
+      await addCashMovement(shiftId, input);
       haptics.success();
+      toast.success(
+        input.direction === 'out' ? 'Salida de caja registrada' : 'Entrada de caja registrada',
+        formatCurrency(input.amount),
+      );
       onSaved();
     } catch (error: unknown) {
       haptics.error();

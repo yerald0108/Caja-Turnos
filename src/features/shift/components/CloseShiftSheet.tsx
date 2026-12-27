@@ -14,6 +14,7 @@ import { spacing } from '@/theme';
 import { BillCounter } from './BillCounter';
 import { CashTotalBar } from './CashTotalBar';
 import { ReconciliationBadge } from './ReconciliationBadge';
+import { toast } from '@/components/toast/toast';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -66,8 +67,16 @@ function CloseShiftContent({ shiftId, expectedCash, onClosed }: ContentProps) {
   const performClose = async () => {
     setSaving(true);
     try {
-      await closeShift(shiftId, counts);
+      const closed = await closeShift(shiftId, counts);
       haptics.success();
+      const { status, amount } = closed.reconciliation;
+      const detail =
+        status === 'balanced'
+          ? 'La caja cuadró'
+          : status === 'short'
+            ? `Faltaron ${formatCurrency(amount)}`
+            : `Sobraron ${formatCurrency(amount)}`;
+      (status === 'balanced' ? toast.success : toast.warning)('Turno cerrado', detail);
       onClosed();
     } catch (error: unknown) {
       haptics.error();

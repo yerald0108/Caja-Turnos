@@ -23,6 +23,7 @@ import { haptics } from '@/lib/haptics';
 import { archiveProduct, createProduct, updateProduct } from '@/services/product.service';
 import { colors, spacing } from '@/theme';
 import { PresentationEditor } from './PresentationEditor';
+import { toast } from '@/components/toast/toast';
 
 type Props = {
   /** Id del producto al editar; null al crear. */
@@ -63,6 +64,7 @@ export function ProductForm({ productId, initialValues, categories, stockMilli, 
         await createProduct(draft);
       }
       haptics.success();
+      toast.success(productId ? 'Cambios guardados' : 'Producto creado', draft.name);
       router.back();
     } catch (error: unknown) {
       if (hasErrorCode(error, 'DUPLICATE_PRODUCT_NAME')) {
@@ -94,6 +96,7 @@ export function ProductForm({ productId, initialValues, categories, stockMilli, 
             archiveProduct(productId)
               .then(() => {
                 haptics.success();
+                toast.info('Producto archivado');
                 router.back();
               })
               .catch(() => Alert.alert('No se pudo archivar', 'Intenta de nuevo.'));

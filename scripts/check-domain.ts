@@ -33,6 +33,7 @@ import {
 } from '../src/domain/backup';
 import { parseFlag, serializeFlag } from '../src/domain/preferences';
 import { matchesSearch } from '../src/domain/catalog-search';
+import { toastDurationMs } from '../src/lib/toast-duration';
 
 let failures = 0;
 
@@ -445,6 +446,13 @@ check(
   true,
 );
 check('Precio con espacio separador de miles', matchesSearch({ name: 'Radio', presentations: [{ price: 1250 }] }, '1250 '), true);
+
+// ---------- Duración de los avisos ----------
+check('Aviso de éxito sin detalle', toastDurationMs('success', false), 2800);
+check('Aviso de éxito con detalle dura más', toastDurationMs('success', true), 4000);
+check('Aviso informativo', toastDurationMs('info', false), 2800);
+check('Error sin detalle dura más que un éxito', toastDurationMs('error', false), 5000);
+check('Advertencia con detalle', toastDurationMs('warning', true), 6200);
 
 if (failures > 0) {
   throw new Error(`${failures} comprobaciones fallaron`);

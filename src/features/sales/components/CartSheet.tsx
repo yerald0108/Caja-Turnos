@@ -21,6 +21,7 @@ import { CartLineRow } from './CartLineRow';
 import { PaymentSection } from './PaymentSection';
 import { QrSheet } from './QrSheet';
 import { useSettingsStore } from '@/features/settings/store/settings.store';
+import { toast } from '@/components/toast/toast';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -115,7 +116,10 @@ function CartContent({ sheetRef, shiftId, items, onChanged, onShowQr }: ContentP
     void useCartStore
       .getState()
       .pauseCurrent()
-      .then(dismiss)
+      .then(() => {
+        dismiss();
+        toast.info('Venta en pausa', 'Puedes retomarla desde Vender');
+      })
       .catch(() => Alert.alert('No se pudo pausar', 'Intenta de nuevo.'));
   };
 
@@ -129,7 +133,10 @@ function CartContent({ sheetRef, shiftId, items, onChanged, onShowQr }: ContentP
           void useCartStore
             .getState()
             .discardCurrent()
-            .then(dismiss)
+            .then(() => {
+              dismiss();
+              toast.info('Venta descartada');
+            })
             .catch(() => Alert.alert('No se pudo descartar', 'Intenta de nuevo.'));
         },
       },

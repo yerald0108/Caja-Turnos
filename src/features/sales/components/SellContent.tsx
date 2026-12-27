@@ -23,6 +23,7 @@ import { PausedSalesBar } from './PausedSalesBar';
 import { PresentationPickerSheet } from './PresentationPickerSheet';
 import { ProductGrid } from './ProductGrid';
 import { useSettingsStore } from '@/features/settings/store/settings.store';
+import { toast } from '@/components/toast/toast';
 
 const CART_BAR_SPACE = 96;
 
@@ -146,7 +147,11 @@ export function SellContent({ shift }: { shift: Shift }) {
         text: 'Descartar',
         style: 'destructive',
         onPress: () => {
-          void useCartStore.getState().discardHeld(id);
+          useCartStore
+            .getState()
+            .discardHeld(id)
+            .then(() => toast.info('Venta en pausa descartada'))
+            .catch(() => toast.error('No se pudo descartar la venta'));
         },
       },
     ]);

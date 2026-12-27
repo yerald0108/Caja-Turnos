@@ -8,6 +8,7 @@ import { TextField } from '@/components/ui/TextField';
 import { haptics } from '@/lib/haptics';
 import { voidSale } from '@/services/sale.service';
 import { spacing } from '@/theme';
+import { toast } from '@/components/toast/toast';
 
 const QUICK_REASONS = ['Error al cobrar', 'El cliente se arrepintió', 'Producto devuelto'] as const;
 
@@ -25,6 +26,7 @@ export function VoidSaleSheet({ sheetRef, saleId, saleNumber, onVoided }: Props)
         saleId={saleId}
         onVoided={() => {
           sheetRef.current?.dismiss();
+          toast.success(`Venta #${saleNumber} anulada`, 'El inventario volvió a su lugar');
           onVoided();
         }}
       />

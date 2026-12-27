@@ -30,6 +30,7 @@ import { formatQuantity } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { registerStockMovement } from '@/services/inventory.service';
 import { spacing } from '@/theme';
+import { toast } from '@/components/toast/toast';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -121,6 +122,10 @@ function MovementForm({ product, onSaved }: FormProps) {
     try {
       await registerStockMovement(toMovementInput(values, product.id, base));
       haptics.success();
+      toast.success(
+        `${INVENTORY_ACTION_LABELS[values.action]} registrada`,
+        `${product.name}: ${formatQuantity(base)} ${product.baseUnit}`,
+      );
       onSaved();
     } catch (error: unknown) {
       haptics.error();
