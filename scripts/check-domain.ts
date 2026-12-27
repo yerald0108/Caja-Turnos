@@ -43,6 +43,20 @@ import {
   isValidCard,
   isValidPhone,
 } from '../src/domain/transfer-details';
+import { niceCeiling } from '../src/domain/chart';
+import {
+  bucketDaysFor,
+  buildStatistics,
+  buildTrend,
+  formatHour,
+  formatHourRange,
+  limitEntries,
+  percentShares,
+  periodRange,
+  type StatItem,
+  type StatSale,
+  type StatWaste,
+} from '../src/domain/statistics';
 
 let failures = 0;
 
@@ -521,6 +535,135 @@ check(
 check('Texto para copiar solo con la tarjeta', buildCopyText('9224959873843948', ''), '9224 9598 7384 3948');
 check('Texto para copiar solo con el móvil', buildCopyText('', '50095329'), 'Confirmar al teléfono: 50095329');
 check('Sin datos no hay nada que copiar', buildCopyText('', ''), null);
+
+// ---------- Estadísticas ----------
+const statNow = new Date(2026, 11, 25, 12, 0).getTime();
+const statAt = (day: number, hour: number, minute = 0) =>
+  new Date(2026, 11, day, hour, minute).getTime();
+
+const statSales: StatSale[] = [
+  { createdAt: statAt(25, 9, 30), paymentMethod: 'cash', total: 100, totalCostMilli: 40000 },
+  { createdAt: statAt(25, 15, 10), paymentMethod: 'transfer', total: 300, totalCostMilli: 120000 },
+  { createdAt: statAt(24, 15, 45), paymentMethod: 'cash', total: 200, totalCostMilli: 20000 },
+  { createdAt: statAt(20, 10, 0), paymentMethod: 'cash', total: 50, totalCostMilli: 20000 },
+  // Periodo anterior (12 al 18 de diciembre)
+  { createdAt: statAt(15, 11, 0), paymentMethod: 'cash', total: 200, totalCostMilli: 100000 },
+  // Demasiado antigua: no cuenta
+  { createdAt: new Date(2026, 10, 1, 10).getTime(), paymentMethod: 'cash', total: 999, totalCostMilli: 0 },
+];
+
+const statItems: StatItem[] = [
+  { saleId: 's1', createdAt: statAt(25, 9, 30), productId: 'a', productName: 'Aceite', category: 'Aceites', baseUnit: 'onzas', lineTotal: 100, lineCostMilli: 40000 },
+  { saleId: 's2', createdAt: statAt(25, 15, 10), productId: 'a', productName: 'Aceite', category: 'Aceites', baseUnit: 'onzas', lineTotal: 200, lineCostMilli: 80000 },
+  { saleId: 's2', createdAt: statAt(25, 15, 10), productId: 'b', productName: 'Jabón', category: null, baseUnit: 'unidades', lineTotal: 100, lineCostMilli: 40000 },
+  { saleId: 's3', createdAt: statAt(24, 15, 45), productId: 'b', productName: 'Jabón', category: null, baseUnit: 'unidades', lineTotal: 200, lineCostMilli: 20000 },
+  { saleId: 's4', createdAt: statAt(20, 10, 0), productId: 'a', productName: 'Aceite', category: 'Aceites', baseUnit: 'onzas', lineTotal: 50, lineCostMilli: 20000 },
+];
+
+const statWastes: StatWaste[] = [
+  { quantityMilli: -2000, costPerBaseMilli: 2500, createdAt: statAt(24, 10, 0) },
+];
+
+const statProducts = [
+  { id: 'a', name: 'Aceite', stockMilli: 5000, baseUnit: 'onzas' },
+  { id: 'b', name: 'Jabón', stockMilli: 1000, baseUnit: 'unidades' },
+  { id: 'c', name: 'Galleta', stockMilli: 3000, baseUnit: 'unidades' },
+  { id: 'd', name: 'Agotado', stockMilli: 0, baseUnit: 'unidades' },
+];
+
+const stats = buildStatistics({
+  now: statNow,
+  days: 7,
+  sales: statSales,
+  items: statItems,
+  wastes: statWastes,
+  products: statProducts,
+});
+
+const statRange = periodRange(statNow, 7);
+check('Periodo: empieza hace 7 días', statRange.start, new Date(2026, 11, 19).getTime());
+check('Periodo: termina al empezar mañana', statRange.end, new Date(2026, 11, 26).getTime());
+check('Periodo anterior empieza 7 días antes', statRange.previousStart, new Date(2026, 11, 12).getTime());
+
+check('Total vendido del periodo', stats.current.total, 650);
+check('Cantidad de ventas del periodo', stats.current.count, 4);
+check('Ticket promedio', stats.current.averageTicket, 163);
+check('Costo de lo vendido', stats.current.costOfSales, 200);
+check('Mermas del periodo', stats.current.wasteCost, 5);
+check('Ganancia neta del periodo', stats.current.netProfit, 445);
+check('Total del periodo anterior', stats.previous.total, 200);
+check('Ganancia del periodo anterior', stats.previous.netProfit, 100);
+check('Cambio del total vendido', stats.totalDelta.percent, 225);
+check('Cambio de la ganancia neta', stats.profitDelta.percent, 345);
+
+check('Ventas por día', stats.trend.map((point) => point.total), [0, 50, 0, 0, 0, 200, 400]);
+check(
+  'Etiquetas de la semana',
+  stats.trend.map((point) => point.label),
+  ['Sáb', 'Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie'],
+);
+check('Ganancia de los dos últimos días', stats.trend.slice(-2).map((point) => point.profit), [180, 240]);
+check('Hasta 31 días es por día', bucketDaysFor(30), 1);
+check('Más de 31 días es por semana', bucketDaysFor(90), 7);
+check('90 días dan 13 semanas', buildTrend([], statRange.start, 90).length, 13);
+check('30 días dan 30 puntos', buildTrend([], statRange.start, 30).length, 30);
+
+check('Ventas a las 3 pm', stats.hours.count[15], 2);
+check('Ventas por día de la semana (lunes a domingo)', stats.weekdays.count, [0, 0, 0, 1, 2, 0, 1]);
+check('Efectivo y transferencia', stats.payment, { cash: 350, transfer: 300 });
+check('Categorías', stats.categories, [
+  { name: 'Aceites', total: 350 },
+  { name: 'Sin categoría', total: 300 },
+]);
+check('Más vendidos por dinero', stats.topBySales.map((product) => product.name), ['Aceite', 'Jabón']);
+check('Más vendidos por ganancia', stats.topByProfit.map((product) => product.name), ['Jabón', 'Aceite']);
+check('Ganancia del aceite', stats.topBySales[0]?.profit, 210);
+check(
+  'Horario pico del jabón',
+  stats.productPeaks.find((peak) => peak.name === 'Jabón')?.peakHour,
+  15,
+);
+check(
+  'Ventas del jabón en su hora pico',
+  stats.productPeaks.find((peak) => peak.name === 'Jabón')?.peakSales,
+  2,
+);
+check('Productos con stock y sin ventas', stats.withoutSales.map((product) => product.name), ['Galleta']);
+
+check('Hora: medianoche', formatHour(0), '12 am');
+check('Hora: mediodía', formatHour(12), '12 pm');
+check('Hora: 3 de la tarde', formatHour(15), '3 pm');
+check('Rango de horas', formatHourRange(15), '3 pm - 4 pm');
+check('Rango de horas que cruza la medianoche', formatHourRange(23), '11 pm - 12 am');
+
+check('Porcentajes iguales suman 100', percentShares([1, 1, 1]), [34, 33, 33]);
+check('Porcentajes de dos mitades', percentShares([50, 50]), [50, 50]);
+check('Porcentajes sin datos', percentShares([0, 0]), [0, 0]);
+check('Porcentajes con resto', percentShares([1, 2]), [33, 67]);
+
+check(
+  'Categorías limitadas a 3 más "Otras"',
+  limitEntries(
+    [
+      { name: 'a', total: 5 },
+      { name: 'b', total: 3 },
+      { name: 'c', total: 2 },
+      { name: 'd', total: 1 },
+    ],
+    3,
+  ),
+  [
+    { name: 'a', total: 5 },
+    { name: 'b', total: 3 },
+    { name: 'Otras', total: 3 },
+  ],
+);
+
+check('Eje del gráfico para 0', niceCeiling(0), 1);
+check('Eje del gráfico para 7', niceCeiling(7), 8);
+check('Eje del gráfico para 120', niceCeiling(120), 150);
+check('Eje del gráfico para 1 250', niceCeiling(1250), 1500);
+check('Eje del gráfico para 1 000', niceCeiling(1000), 1000);
 
 if (failures > 0) {
   throw new Error(`${failures} comprobaciones fallaron`);

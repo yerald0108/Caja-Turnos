@@ -8,6 +8,10 @@ export const colors = {
   primaryPressed: '#2A1D17',
   onPrimary: '#FFFFFF',
 
+  /** Caramelo: color secundario para gráficos y detalles. */
+  accent: '#B07D4F',
+  accentSoft: '#E4D2BD',
+
   text: '#1F1612',
   textSecondary: '#6F645B',
   textMuted: '#8F847A',
@@ -21,4 +25,7 @@ export const colors = {
   warningSoft: '#F8EBD2',
 
   overlay: 'rgba(31, 22, 18, 0.4)',
+
+  /** Colores de los segmentos en los gráficos de pastel. */
+  chartPalette: ['#3B2A22', '#B07D4F', '#8FA67A', '#C96F5B', '#7A8FA6', '#D4B36A'],
 } as const;

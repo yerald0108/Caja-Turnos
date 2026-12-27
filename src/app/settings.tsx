@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Screen } from '@/components/layout/Screen';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
@@ -8,11 +9,12 @@ import { StockPolicySettings } from '@/features/settings/components/StockPolicyS
 import { VibrationSettings } from '@/features/settings/components/VibrationSettings';
 
 export default function SettingsScreen() {
+  const router = useRouter();
   const [refreshKey, setRefreshKey] = useState(0);
 
   return (
-    <Screen scroll>
-      <ScreenHeader title="Ajustes" />
+    <Screen scroll edges={['top', 'bottom']}>
+      <ScreenHeader title="Ajustes" onBack={() => router.back()} />
       <QrSettings refreshKey={refreshKey} />
       <StockPolicySettings />
       <VibrationSettings />
