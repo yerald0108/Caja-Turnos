@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, useTheme } from '@/theme';
 
 type Props = {
   icon: LucideIcon;
@@ -15,6 +15,7 @@ type Props = {
 };
 
 export function StockEventRow({ icon: Icon, tone, title, subtitle, amount, caption }: Props) {
+  const { colors } = useTheme();
   const isIn = tone === 'in';
 
   return (

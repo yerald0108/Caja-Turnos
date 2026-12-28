@@ -1,18 +1,23 @@
 import { ChartColumn, TriangleAlert } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Screen } from '@/components/layout/Screen';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { DEFAULT_PERIOD_DAYS } from '@/features/statistics/constants';
-import { useStatistics } from '@/features/statistics/hooks/useStatistics';
+import { Spinner } from '@/components/ui/Spinner';
 import { CategoryCard, PaymentSplitCard } from '@/features/statistics/components/BreakdownCards';
 import { KpiGrid } from '@/features/statistics/components/KpiGrid';
 import { PeriodSelector } from '@/features/statistics/components/PeriodSelector';
-import { SalesTrendCard } from '@/features/statistics/components/SalesTrendCard';
-import { ProductPeaksCard, HourlyCard, WeekdayCard } from '@/features/statistics/components/TimingCards';
 import { SlowProductsCard, TopProductsCard } from '@/features/statistics/components/ProductsCards';
-import { colors, spacing } from '@/theme';
+import { SalesTrendCard } from '@/features/statistics/components/SalesTrendCard';
+import {
+  HourlyCard,
+  ProductPeaksCard,
+  WeekdayCard,
+} from '@/features/statistics/components/TimingCards';
+import { DEFAULT_PERIOD_DAYS } from '@/features/statistics/constants';
+import { useStatistics } from '@/features/statistics/hooks/useStatistics';
+import { spacing } from '@/theme';
 
 export default function StatsScreen() {
   const [days, setDays] = useState(DEFAULT_PERIOD_DAYS);
@@ -22,10 +27,7 @@ export default function StatsScreen() {
     <Screen>
       <ScreenHeader eyebrow="Tu negocio" title="Estadísticas" />
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <PeriodSelector value={days} onChange={setDays} />
 
         {error ? (
@@ -38,7 +40,7 @@ export default function StatsScreen() {
           </View>
         ) : stats === null ? (
           <View style={styles.message}>
-            <ActivityIndicator color={colors.primary} />
+            <Spinner />
           </View>
         ) : stats.current.count === 0 ? (
           <View style={styles.message}>

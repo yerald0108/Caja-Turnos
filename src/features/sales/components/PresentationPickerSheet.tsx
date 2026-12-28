@@ -13,7 +13,7 @@ import { parseQuantityInput, quantityToInput } from '@/domain/quantity';
 import { toBaseQuantity } from '@/domain/units';
 import { formatCurrency, formatQuantity } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { useSettingsStore } from '@/features/settings/store/settings.store';
 import { ProductPhoto } from '@/features/products/components/ProductPhoto';
 
@@ -53,6 +53,7 @@ type ContentProps = {
 function PickerContent({ item, inCartBaseMilli, onAdd }: ContentProps) {
   const [presentationId, setPresentationId] = useState(item.presentations[0]?.id ?? '');
   const [quantityText, setQuantityText] = useState('1');
+  const { colors } = useTheme();
   const stockPolicy = useSettingsStore((state) => state.stockPolicy);
 
   const presentation = item.presentations.find((candidate) => candidate.id === presentationId);
@@ -101,7 +102,12 @@ function PickerContent({ item, inCartBaseMilli, onAdd }: ContentProps) {
                   haptics.tap();
                   setPresentationId(option.id);
                 }}
-                style={[styles.option, selected ? styles.optionSelected : styles.optionIdle]}
+                style={[
+                  styles.option,
+                  selected
+                    ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                    : { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
               >
                 <AppText variant="bodyStrong" tone={selected ? 'inverse' : 'default'}>
                   {option.name}
@@ -179,11 +185,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
     borderRadius: radius.lg,
+    borderWidth: 1,
     alignItems: 'center',
     gap: spacing.xs,
   },
-  optionIdle: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  optionSelected: { backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary },
+  optionIdle: { borderWidth: 1 },
+  optionSelected: { borderWidth: 1 },
   top: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   photo: { width: 72, height: 72, borderRadius: radius.lg },
 });

@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Chip } from '@/components/ui/Chip';
 import { Divider } from '@/components/ui/Divider';
 import { shareOfMax } from '@/domain/shift-report';
 import type { ProductStat, StockProduct } from '@/domain/statistics';
 import { formatCurrency, formatQuantity } from '@/lib/format';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
 import { StatSection } from './StatSection';
 
 type Ranking = 'total' | 'profit';
@@ -16,7 +16,37 @@ type TopProps = {
   byProfit: readonly ProductStat[];
 };
 
+const useStyles = makeStyles(({ colors }) => ({
+  chips: { flexDirection: 'row', gap: spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  rank: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  info: { flex: 1, gap: spacing.xs },
+  rowBetween: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  name: { flex: 1 },
+  track: {
+    height: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+    overflow: 'hidden',
+    marginTop: spacing.xs,
+  },
+  fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.primary },
+}));
+
 export function TopProductsCard({ bySales, byProfit }: TopProps) {
+  const styles = useStyles();
   const [ranking, setRanking] = useState<Ranking>('total');
   const products = ranking === 'total' ? bySales : byProfit;
   const max = Math.max(1, ...products.map((product) => product[ranking]));
@@ -70,6 +100,8 @@ export function TopProductsCard({ bySales, byProfit }: TopProps) {
 }
 
 export function SlowProductsCard({ products }: { products: readonly StockProduct[] }) {
+  const styles = useStyles();
+
   if (products.length === 0) {
     return null;
   }
@@ -95,32 +127,3 @@ export function SlowProductsCard({ products }: { products: readonly StockProduct
     </StatSection>
   );
 }
-
-const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', gap: spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  rank: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  info: { flex: 1, gap: spacing.xs },
-  rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  name: { flex: 1 },
-  track: {
-    height: 6,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceMuted,
-    overflow: 'hidden',
-    marginTop: spacing.xs,
-  },
-  fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.primary },
-});

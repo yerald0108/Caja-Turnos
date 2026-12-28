@@ -12,16 +12,16 @@ import type { ShiftSummary } from '@/domain/shift-summary';
 import { usePreviousShift } from '@/features/summary/hooks/usePreviousShift';
 import { formatDayLabel, nowMs } from '@/lib/date';
 import { formatCurrency, formatMoney, formatPercent } from '@/lib/format';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useTheme, type ColorKey } from '@/theme';
 
 type Props = { current: ShiftSummary };
 
 type Kind = 'money' | 'count';
 
-const TREND_LOOK: Record<Trend, { background: string; color: string; icon: LucideIcon }> = {
-  up: { background: colors.successSoft, color: colors.success, icon: TrendingUp },
-  down: { background: colors.dangerSoft, color: colors.danger, icon: TrendingDown },
-  same: { background: colors.surfaceMuted, color: colors.textSecondary, icon: Minus },
+const TREND_LOOK: Record<Trend, { background: ColorKey; color: ColorKey; icon: LucideIcon }> = {
+  up: { background: 'successSoft', color: 'success', icon: TrendingUp },
+  down: { background: 'dangerSoft', color: 'danger', icon: TrendingDown },
+  same: { background: 'surfaceMuted', color: 'textSecondary', icon: Minus },
 };
 
 function formatValue(value: number, kind: Kind): string {
@@ -82,6 +82,7 @@ export function ShiftComparisonCard({ current }: Props) {
 }
 
 function Metric({ label, metric, kind }: { label: string; metric: MetricComparison; kind: Kind }) {
+  const { colors } = useTheme();
   const look = TREND_LOOK[metric.trend];
   const Icon = look.icon;
 
@@ -91,9 +92,9 @@ function Metric({ label, metric, kind }: { label: string; metric: MetricComparis
         <AppText variant="label" tone="secondary">
           {label}
         </AppText>
-        <View style={[styles.chip, { backgroundColor: look.background }]}>
-          <Icon size={16} color={look.color} strokeWidth={2} />
-          <AppText variant="caption" style={{ color: look.color }}>
+        <View style={[styles.chip, { backgroundColor: colors[look.background] }]}>
+          <Icon size={16} color={colors[look.color]} strokeWidth={2} />
+          <AppText variant="caption" style={{ color: colors[look.color] }}>
             {formatDelta(metric, kind)}
           </AppText>
         </View>

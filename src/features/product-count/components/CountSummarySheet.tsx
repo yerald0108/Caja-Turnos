@@ -1,10 +1,10 @@
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import type { RefObject } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { AppSheet, type AppSheetHandle } from '@/components/sheet/AppSheet';
 import { Button } from '@/components/ui/Button';
 import type { ProductCountLine } from '@/domain/models/product-count';
-import { colors, spacing } from '@/theme';
+import { makeStyles, spacing } from '@/theme';
 import { CountSummaryView } from './CountSummaryView';
 
 type Props = {
@@ -18,6 +18,20 @@ type Props = {
   onBack?: () => void;
 };
 
+const useStyles = makeStyles(({ colors }) => ({
+  fill: { flex: 1, gap: spacing.md },
+  scroll: { paddingBottom: spacing.lg },
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  secondary: { flex: 1 },
+  primary: { flex: 2 },
+}));
+
 export function CountSummarySheet({
   sheetRef,
   title = 'Resumen del conteo',
@@ -27,6 +41,8 @@ export function CountSummarySheet({
   onConfirm,
   onBack,
 }: Props) {
+  const styles = useStyles();
+
   return (
     <AppSheet ref={sheetRef} title={title} snapPoints={['90%']} scrollable stackBehavior="push">
       <View style={styles.fill}>
@@ -63,17 +79,3 @@ export function CountSummarySheet({
     </AppSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  fill: { flex: 1, gap: spacing.md },
-  scroll: { paddingBottom: spacing.lg },
-  actions: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    paddingTop: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  secondary: { flex: 1 },
-  primary: { flex: 2 },
-});

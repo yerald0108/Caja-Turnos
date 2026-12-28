@@ -1,7 +1,7 @@
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Minus, Package, Plus } from 'lucide-react-native';
 import type { RefObject } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { AppSheet, type AppSheetHandle } from '@/components/sheet/AppSheet';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
@@ -19,7 +19,7 @@ import {
 import { quantityToInput } from '@/domain/quantity';
 import { formatQuantity } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
 import { CountStatusBadge } from './CountStatusBadge';
 
 type Props = {
@@ -33,6 +33,33 @@ type Props = {
   onIndexChange: (index: number) => void;
   onFinish: () => void;
 };
+
+const useStyles = makeStyles(({ colors }) => ({
+  fill: { flex: 1, gap: spacing.md },
+  flex: { flex: 1 },
+  scroll: { gap: spacing.xl, paddingBottom: spacing.lg },
+  progress: { gap: spacing.sm },
+  progressTexts: { flexDirection: 'row', justifyContent: 'space-between' },
+  track: {
+    height: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+    overflow: 'hidden',
+  },
+  fillBar: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.primary },
+  texts: { gap: spacing.xs },
+  rows: { gap: spacing.md },
+  counter: { gap: spacing.lg },
+  counterRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  status: { alignItems: 'flex-start' },
+  actions: {
+    gap: spacing.xs,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  row: { flexDirection: 'row', gap: spacing.md },
+}));
 
 export function ProductCountSheet({
   sheetRef,
@@ -78,6 +105,7 @@ function CountContent({
   onFinish,
   onClose,
 }: ContentProps) {
+  const styles = useStyles();
   const product = candidates[index];
 
   if (!product) {
@@ -235,30 +263,3 @@ function CountContent({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  fill: { flex: 1, gap: spacing.md },
-  flex: { flex: 1 },
-  scroll: { gap: spacing.xl, paddingBottom: spacing.lg },
-  progress: { gap: spacing.sm },
-  progressTexts: { flexDirection: 'row', justifyContent: 'space-between' },
-  track: {
-    height: 6,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceMuted,
-    overflow: 'hidden',
-  },
-  fillBar: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.primary },
-  texts: { gap: spacing.xs },
-  rows: { gap: spacing.md },
-  counter: { gap: spacing.lg },
-  counterRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  status: { alignItems: 'flex-start' },
-  actions: {
-    gap: spacing.xs,
-    paddingTop: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  row: { flexDirection: 'row', gap: spacing.md },
-});

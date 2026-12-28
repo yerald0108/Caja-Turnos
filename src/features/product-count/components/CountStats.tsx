@@ -1,12 +1,14 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import type { CountSummary } from '@/domain/product-count';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 type Props = { summary: CountSummary };
 
 /** Cuatro recuadros con cuántos productos cuadran, faltan, sobran o quedaron sin contar. */
 export function CountStats({ summary }: Props) {
+  const { colors } = useTheme();
+
   const tiles = [
     { label: 'Cuadran', value: summary.exact, color: colors.success, background: colors.successSoft },
     { label: 'Faltan', value: summary.short, color: colors.danger, background: colors.dangerSoft },

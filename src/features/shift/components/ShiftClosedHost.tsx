@@ -2,7 +2,7 @@ import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useRouter } from 'expo-router';
 import { CircleCheck } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { AppSheet, type AppSheetHandle } from '@/components/sheet/AppSheet';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
@@ -10,13 +10,39 @@ import { ProductCountsSection } from '@/features/product-count/components/Produc
 import { ShiftSummaryCard } from '@/features/summary/components/ShiftSummaryCard';
 import { formatDate, formatTime } from '@/lib/date';
 import { loadShiftDetail, type ShiftDetail } from '@/services/shift.service';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import { useClosedShiftStore } from '../store/closed-shift.store';
 import { ShiftCashBadge } from './ShiftCashBadge';
 import { ShiftCashCard } from './ShiftCashCard';
 
+const useStyles = makeStyles(({ colors }) => ({
+  fill: { flex: 1, gap: spacing.md },
+  scroll: { gap: spacing.lg, paddingBottom: spacing.lg },
+  hero: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
+  icon: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.pill,
+    backgroundColor: colors.successSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.xs,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  secondary: { flex: 1 },
+  primary: { flex: 2 },
+}));
+
 /** Muestra el resumen detallado de un turno justo después de cerrarlo. */
 export function ShiftClosedHost() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
   const shiftId = useClosedShiftStore((state) => state.shiftId);
   const clear = useClosedShiftStore((state) => state.clear);
@@ -110,27 +136,3 @@ export function ShiftClosedHost() {
     </AppSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  fill: { flex: 1, gap: spacing.md },
-  scroll: { gap: spacing.lg, paddingBottom: spacing.lg },
-  hero: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
-  icon: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.pill,
-    backgroundColor: colors.successSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    paddingTop: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  secondary: { flex: 1 },
-  primary: { flex: 2 },
-});

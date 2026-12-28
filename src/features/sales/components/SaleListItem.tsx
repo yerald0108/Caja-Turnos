@@ -1,17 +1,39 @@
 import { ArrowLeftRight, Banknote } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import type { SaleItem } from '@/domain/models/sale';
 import { formatTime } from '@/lib/date';
 import { formatCurrency, formatQuantity } from '@/lib/format';
 import type { SaleListEntry } from '@/services/sale.service';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 
 type Props = {
   entry: SaleListEntry;
   onPress: () => void;
 };
+
+const useStyles = makeStyles(({ colors }) => ({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  pressed: { opacity: 0.7 },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconVoided: { opacity: 0.6 },
+  texts: { flex: 1, gap: spacing.xs },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  struck: { textDecorationLine: 'line-through' },
+}));
 
 function summarizeItems(items: readonly SaleItem[]): string {
   if (items.length === 0) {
@@ -25,6 +47,8 @@ function summarizeItems(items: readonly SaleItem[]): string {
 }
 
 export function SaleListItem({ entry, onPress }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { sale, items } = entry;
   const voided = sale.status === 'voided';
   const Icon = sale.paymentMethod === 'cash' ? Banknote : ArrowLeftRight;
@@ -62,25 +86,3 @@ export function SaleListItem({ entry, onPress }: Props) {
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  pressed: { opacity: 0.7 },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconVoided: { opacity: 0.6 },
-  texts: { flex: 1, gap: spacing.xs },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  struck: { textDecorationLine: 'line-through' },
-});

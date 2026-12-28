@@ -1,10 +1,10 @@
 import { CircleCheck } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { formatCurrency } from '@/lib/format';
 import type { CompletedSale } from '@/services/sale.service';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import { TransferEvidenceSection } from './TransferEvidenceSection';
 
 type Props = {
@@ -14,7 +14,35 @@ type Props = {
   fillHeight?: boolean;
 };
 
+const useStyles = makeStyles(({ colors }) => ({
+  fill: { flex: 1, gap: spacing.md },
+  compact: { gap: spacing.lg },
+  body: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg },
+  bodyFill: { flex: 1, justifyContent: 'center' },
+  icon: {
+    width: 84,
+    height: 84,
+    borderRadius: radius.pill,
+    backgroundColor: colors.successSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
+  changeBox: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    gap: spacing.xs,
+    padding: spacing.xl,
+    marginTop: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.successSoft,
+  },
+}));
+
 export function SaleDone({ sale, onClose, fillHeight = false }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   return (
     <View style={fillHeight ? styles.fill : styles.compact}>
       <View style={[styles.body, fillHeight && styles.bodyFill]}>
@@ -54,28 +82,3 @@ export function SaleDone({ sale, onClose, fillHeight = false }: Props) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  fill: { flex: 1, gap: spacing.md },
-  compact: { gap: spacing.lg },
-  body: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg },
-  bodyFill: { flex: 1, justifyContent: 'center' },
-  icon: {
-    width: 84,
-    height: 84,
-    borderRadius: radius.pill,
-    backgroundColor: colors.successSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-  },
-  changeBox: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    gap: spacing.xs,
-    padding: spacing.xl,
-    marginTop: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.successSoft,
-  },
-});

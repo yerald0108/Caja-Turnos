@@ -20,7 +20,7 @@ import type { BalancedEntry } from '@/domain/inventory';
 import type { StockMovement } from '@/domain/models/stock-movement';
 import { formatDateTime } from '@/lib/date';
 import { formatQuantity } from '@/lib/format';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 const ICONS: Record<StockMovementType, LucideIcon> = {
   initial: Package,
@@ -53,6 +53,7 @@ function detailOf(movement: StockMovement): string | null {
 }
 
 export function StockMovementRow({ entry, unit }: Props) {
+  const { colors } = useTheme();
   const positive = entry.quantityMilli > 0;
   const Icon = ICONS[entry.type];
   const detail = detailOf(entry);

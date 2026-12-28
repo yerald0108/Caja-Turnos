@@ -21,7 +21,7 @@ import {
 import { formatQuantity } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { archiveProduct, createProduct, updateProduct } from '@/services/product.service';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import { PresentationEditor } from './PresentationEditor';
 import { toast } from '@/components/toast/toast';
 import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
@@ -38,6 +38,7 @@ type Props = {
 
 export function ProductForm({ productId, initialValues, categories, stockMilli, baseUnit }: Props) {
   const router = useRouter();
+  const { colors } = useTheme();
   const isEditing = productId !== null;
 
   const {
@@ -322,7 +323,12 @@ export function ProductForm({ productId, initialValues, categories, stockMilli, 
         ) : null}
       </ScrollView>
 
-      <View style={styles.footer}>
+      <View
+        style={[
+          styles.footer,
+          { backgroundColor: colors.background, borderTopColor: colors.border },
+        ]}
+      >
         <Button
           label={isEditing ? 'Guardar cambios' : 'Crear producto'}
           loading={isSubmitting}
@@ -351,8 +357,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
-    backgroundColor: colors.background,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
   },
 });

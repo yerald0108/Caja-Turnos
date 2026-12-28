@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { ImagePlus, QrCode, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 import { toast } from '@/components/toast/toast';
 import { AppText } from '@/components/ui/AppText';
@@ -10,12 +10,33 @@ import { Card } from '@/components/ui/Card';
 import { Divider } from '@/components/ui/Divider';
 import { haptics } from '@/lib/haptics';
 import { chooseQrImage, clearQrImage, getQrImageUri } from '@/services/qr-image.service';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import { TransferDetailsFields } from './TransferDetailsFields';
 
 type Props = { refreshKey: number };
 
+const useStyles = makeStyles(({ colors }) => ({
+  card: { gap: spacing.lg },
+  texts: { gap: spacing.xs },
+  preview: {
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: radius.lg,
+    backgroundColor: '#FFFFFF',
+  },
+  placeholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.xxxl,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceMuted,
+  },
+}));
+
 export function QrSettings({ refreshKey }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [uri, setUri] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -128,22 +149,3 @@ export function QrSettings({ refreshKey }: Props) {
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  card: { gap: spacing.lg },
-  texts: { gap: spacing.xs },
-  preview: {
-    width: '100%',
-    aspectRatio: 1,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceMuted,
-  },
-  placeholder: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.xxxl,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceMuted,
-  },
-});

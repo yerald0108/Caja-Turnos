@@ -1,12 +1,13 @@
 import { DonutChart } from '@/components/charts/DonutChart';
 import { limitEntries, type CategoryTotal } from '@/domain/statistics';
 import { formatCurrency, formatMoney } from '@/lib/format';
-import { colors } from '@/theme';
+import { useTheme } from '@/theme';
 import { StatSection } from './StatSection';
 
-const PALETTE = colors.chartPalette;
-
 export function PaymentSplitCard({ cash, transfer }: { cash: number; transfer: number }) {
+  const { colors } = useTheme();
+  const palette = colors.chartPalette;
+
   return (
     <StatSection title="Efectivo y transferencia" subtitle="Cómo te pagan los clientes">
       <DonutChart
@@ -14,8 +15,8 @@ export function PaymentSplitCard({ cash, transfer }: { cash: number; transfer: n
         centerValue={formatMoney(cash + transfer)}
         formatValue={formatCurrency}
         segments={[
-          { label: 'Efectivo', value: cash, color: PALETTE[0] },
-          { label: 'Transferencia', value: transfer, color: PALETTE[1] },
+          { label: 'Efectivo', value: cash, color: palette[0] ?? colors.primary },
+          { label: 'Transferencia', value: transfer, color: palette[1] ?? colors.accent },
         ]}
       />
     </StatSection>
@@ -23,6 +24,8 @@ export function PaymentSplitCard({ cash, transfer }: { cash: number; transfer: n
 }
 
 export function CategoryCard({ entries }: { entries: readonly CategoryTotal[] }) {
+  const { colors } = useTheme();
+  const palette = colors.chartPalette;
   const limited = limitEntries(entries, 5);
   const total = limited.reduce((sum, entry) => sum + entry.total, 0);
 
@@ -35,7 +38,7 @@ export function CategoryCard({ entries }: { entries: readonly CategoryTotal[] })
         segments={limited.map((entry, position) => ({
           label: entry.name,
           value: entry.total,
-          color: PALETTE[position % PALETTE.length] ?? PALETTE[0],
+          color: palette[position % palette.length] ?? colors.primary,
         }))}
       />
     </StatSection>

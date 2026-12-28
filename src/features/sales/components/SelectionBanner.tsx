@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { formatQuantity } from '@/lib/format';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
 
 export type Selection = {
   /** Cambia con cada toque, para reiniciar el tiempo que el aviso se queda en pantalla. */
@@ -23,7 +23,41 @@ type Props = {
 
 const VISIBLE_MS = 2600;
 
+const useStyles = makeStyles(({ colors, shadows }) => ({
+  wrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    // Solo informa: los toques pasan al contenido que queda debajo.
+    pointerEvents: 'none',
+  },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingLeft: spacing.xl,
+    paddingRight: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.floating,
+  },
+  texts: { flex: 1, gap: spacing.xs },
+  pill: {
+    minWidth: 64,
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+  },
+  pillRemoved: { backgroundColor: colors.surfaceMuted },
+}));
+
 export function SelectionBanner({ selection, count, bottomOffset }: Props) {
+  const styles = useStyles();
   const [opacity] = useState(() => new Animated.Value(0));
   const key = selection?.key ?? null;
 
@@ -75,36 +109,3 @@ export function SelectionBanner({ selection, count, bottomOffset }: Props) {
     </Animated.View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    // Solo informa: los toques pasan al contenido que queda debajo.
-    pointerEvents: 'none',
-  },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingLeft: spacing.xl,
-    paddingRight: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    ...shadows.floating,
-  },
-  texts: { flex: 1, gap: spacing.xs },
-  pill: {
-    minWidth: 64,
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-  },
-  pillRemoved: { backgroundColor: colors.surfaceMuted },
-});

@@ -1,6 +1,6 @@
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Minus, Plus } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Divider } from '@/components/ui/Divider';
 import {
@@ -11,13 +11,45 @@ import {
 import type { CashCounts } from '@/domain/cash-count';
 import { formatMoney } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles, radius, spacing, typography, useTheme } from '@/theme';
 
 type Props = {
   counts: CashCounts;
   onSet: (denomination: Denomination, quantity: number) => void;
   onAdjust: (denomination: Denomination, delta: number) => void;
 };
+
+const useStyles = makeStyles(({ colors }) => ({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.md,
+  },
+  label: { gap: spacing.xs },
+  control: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.xs,
+  },
+  button: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  disabled: { opacity: 0.35 },
+  input: {
+    ...typography.bodyStrong,
+    color: colors.text,
+    width: 64,
+    height: 44,
+    textAlign: 'center',
+    padding: 0,
+  },
+}));
 
 export function BillCounter({ counts, onSet, onAdjust }: Props) {
   return (
@@ -45,6 +77,9 @@ type RowProps = {
 };
 
 function BillRow({ denomination, quantity, onSet, onAdjust }: RowProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   const adjust = (delta: number) => {
     haptics.tap();
     onAdjust(denomination, delta);
@@ -97,35 +132,3 @@ function BillRow({ denomination, quantity, onSet, onAdjust }: RowProps) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.md,
-  },
-  label: { gap: spacing.xs },
-  control: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.xs,
-  },
-  button: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: { opacity: 0.35 },
-  input: {
-    ...typography.bodyStrong,
-    color: colors.text,
-    width: 64,
-    height: 44,
-    textAlign: 'center',
-    padding: 0,
-  },
-});

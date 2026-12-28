@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { haptics } from '@/lib/haptics';
 import { saveTransferEvidence } from '@/services/evidence.service';
 import { EVIDENCE_PHOTO_OPTIONS, takePhoto, type PhotoSource } from '@/services/photo.service';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { EvidenceViewer } from './EvidenceViewer';
 
 type Props = {
@@ -26,6 +26,7 @@ type Props = {
 export function TransferEvidenceSection({ saleId, initialUri, editable = true, onChanged }: Props) {
   /** Foto guardada desde esta pantalla. Mientras sea undefined se usa la que viene del padre. */
   const [saved, setSaved] = useState<string | undefined>(undefined);
+  const { colors } = useTheme();
   const [busy, setBusy] = useState<PhotoSource | null>(null);
   const [viewing, setViewing] = useState(false);
 
@@ -75,7 +76,7 @@ export function TransferEvidenceSection({ saleId, initialUri, editable = true, o
             accessibilityLabel="Ver la evidencia a pantalla completa"
             onPress={() => setViewing(true)}
           >
-            <Image source={{ uri }} contentFit="cover" style={styles.preview} />
+          style={[styles.preview, { backgroundColor: colors.surfaceMuted }]}
           </Pressable>
           <Badge label="Evidencia guardada · toca para ampliar" tone="success" />
         </View>
@@ -125,7 +126,6 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: radius.lg,
-    backgroundColor: colors.surfaceMuted,
   },
   row: { flexDirection: 'row', gap: spacing.md },
   flex: { flex: 1 },

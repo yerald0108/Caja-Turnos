@@ -3,12 +3,12 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import type { MetricComparison, Trend } from '@/domain/shift-comparison';
 import { formatPercent } from '@/lib/format';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useTheme, type ColorKey } from '@/theme';
 
-const LOOK: Record<Trend, { background: string; color: string; icon: LucideIcon }> = {
-  up: { background: colors.successSoft, color: colors.success, icon: TrendingUp },
-  down: { background: colors.dangerSoft, color: colors.danger, icon: TrendingDown },
-  same: { background: colors.surfaceMuted, color: colors.textSecondary, icon: Minus },
+const LOOK: Record<Trend, { background: ColorKey; color: ColorKey; icon: LucideIcon }> = {
+  up: { background: 'successSoft', color: 'success', icon: TrendingUp },
+  down: { background: 'dangerSoft', color: 'danger', icon: TrendingDown },
+  same: { background: 'surfaceMuted', color: 'textSecondary', icon: Minus },
 };
 
 function textOf(metric: MetricComparison): string {
@@ -22,13 +22,14 @@ function textOf(metric: MetricComparison): string {
 }
 
 export function TrendChip({ metric }: { metric: MetricComparison }) {
+  const { colors } = useTheme();
   const look = LOOK[metric.trend];
   const Icon = look.icon;
 
   return (
-    <View style={[styles.chip, { backgroundColor: look.background }]}>
-      <Icon size={14} color={look.color} strokeWidth={2} />
-      <AppText variant="caption" style={{ color: look.color }}>
+    <View style={[styles.chip, { backgroundColor: colors[look.background] }]}>
+      <Icon size={14} color={colors[look.color]} strokeWidth={2} />
+      <AppText variant="caption" style={{ color: colors[look.color] }}>
         {textOf(metric)}
       </AppText>
     </View>

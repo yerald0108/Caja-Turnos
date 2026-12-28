@@ -1,11 +1,11 @@
 import { Pause } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import type { HeldSale } from '@/domain/models/held-sale';
 import { resolveCart, type CatalogIndex } from '@/features/sales/cart';
 import { formatElapsed } from '@/lib/date';
 import { formatCurrency } from '@/lib/format';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 
 type Props = {
   sales: readonly HeldSale[];
@@ -15,7 +15,35 @@ type Props = {
   onDiscard: (id: string) => void;
 };
 
+const useStyles = makeStyles(({ colors, shadows }) => ({
+  wrapper: { gap: spacing.sm, paddingTop: spacing.md },
+  row: { gap: spacing.md, paddingBottom: spacing.xs },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    ...shadows.soft,
+  },
+  pressed: { opacity: 0.8 },
+  icon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  texts: { gap: 2 },
+}));
+
 export function PausedSalesBar({ sales, index, now, onResume, onDiscard }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   return (
     <View style={styles.wrapper}>
       <AppText variant="caption" tone="secondary">
@@ -54,28 +82,3 @@ export function PausedSalesBar({ sales, index, now, onResume, onDiscard }: Props
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrapper: { gap: spacing.sm, paddingTop: spacing.md },
-  row: { gap: spacing.md, paddingBottom: spacing.xs },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    ...shadows.soft,
-  },
-  pressed: { opacity: 0.8 },
-  icon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  texts: { gap: 2 },
-});

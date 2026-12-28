@@ -8,7 +8,7 @@ import type { ProductWithPresentations } from '@/domain/models/product';
 import { ProductPhoto } from '@/features/products/components/ProductPhoto';
 import { useSettingsStore } from '@/features/settings/store/settings.store';
 import { formatCurrency, formatQuantity } from '@/lib/format';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 
 type Props = {
   item: ProductWithPresentations;
@@ -22,7 +22,52 @@ type Props = {
   onRemoveOne: () => void;
 };
 
+const useStyles = makeStyles(({ colors, shadows }) => ({
+  card: { width: '48%', borderWidth: 1.5, borderColor: 'transparent' },
+  dimmed: { opacity: 0.6 },
+  inSale: { borderColor: colors.primary },
+  tile: {
+    height: 104,
+    overflow: 'hidden',
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+  },
+  minus: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.sm,
+    width: 34,
+    height: 34,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    ...shadows.soft,
+  },
+  pressed: { opacity: 0.7 },
+  count: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+  },
+  body: { padding: spacing.md, gap: spacing.xs },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  price: { flex: 1 },
+}));
+
 export function SaleProductCard({ item, unitsInSale, onOpen, onQuickAdd, onRemoveOne }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const stockPolicy = useSettingsStore((state) => state.stockPolicy);
   const outOfStock = item.stockMilli <= 0;
   const blocked = outOfStock && stockPolicy === 'block';
@@ -93,46 +138,3 @@ export function SaleProductCard({ item, unitsInSale, onOpen, onQuickAdd, onRemov
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  card: { width: '48%', borderWidth: 1.5, borderColor: 'transparent' },
-  dimmed: { opacity: 0.6 },
-  inSale: { borderColor: colors.primary },
-  tile: {
-    height: 104,
-    overflow: 'hidden',
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-  },
-  minus: {
-    position: 'absolute',
-    top: spacing.sm,
-    left: spacing.sm,
-    width: 34,
-    height: 34,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    ...shadows.soft,
-  },
-  pressed: { opacity: 0.7 },
-  count: {
-    position: 'absolute',
-    top: spacing.sm,
-    right: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-  },
-  body: { padding: spacing.md, gap: spacing.xs },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  price: { flex: 1 },
-});

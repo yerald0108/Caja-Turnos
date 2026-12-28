@@ -8,7 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import type { Reconciliation, ReconciliationStatus } from '@/domain/cash-reconciliation';
 import { formatCurrency } from '@/lib/format';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useTheme, type ColorKey } from '@/theme';
 
 type Context = 'closing' | 'transfers';
 
@@ -18,10 +18,13 @@ type Props = {
   context: Context;
 };
 
-const LOOK: Record<ReconciliationStatus, { background: string; color: string; icon: LucideIcon }> = {
-  balanced: { background: colors.successSoft, color: colors.success, icon: CircleCheck },
-  short: { background: colors.dangerSoft, color: colors.danger, icon: TriangleAlert },
-  over: { background: colors.warningSoft, color: colors.warning, icon: CircleAlert },
+const LOOK: Record<
+  ReconciliationStatus,
+  { background: ColorKey; color: ColorKey; icon: LucideIcon }
+> = {
+  balanced: { background: 'successSoft', color: 'success', icon: CircleCheck },
+  short: { background: 'dangerSoft', color: 'danger', icon: TriangleAlert },
+  over: { background: 'warningSoft', color: 'warning', icon: CircleAlert },
 };
 
 function messageFor(reconciliation: Reconciliation, context: Context): string {
@@ -39,16 +42,17 @@ function messageFor(reconciliation: Reconciliation, context: Context): string {
 }
 
 export function ReconciliationBadge({ reconciliation, context }: Props) {
+  const { colors } = useTheme();
   const look = LOOK[reconciliation.status];
   const Icon = look.icon;
 
   return (
     <View
       accessibilityRole="alert"
-      style={[styles.container, { backgroundColor: look.background }]}
+      style={[styles.container, { backgroundColor: colors[look.background] }]}
     >
-      <Icon size={22} color={look.color} strokeWidth={2} />
-      <AppText variant="bodyStrong" style={[styles.text, { color: look.color }]}>
+      <Icon size={22} color={colors[look.color]} strokeWidth={2} />
+      <AppText variant="bodyStrong" style={[styles.text, { color: colors[look.color] }]}>
         {messageFor(reconciliation, context)}
       </AppText>
     </View>

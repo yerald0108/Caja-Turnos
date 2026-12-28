@@ -12,7 +12,7 @@ import {
 import { calculateChange, suggestCashAmounts, type ChangeResult } from '@/domain/change';
 import { parseCashReceived } from '@/features/sales/cart';
 import { formatCurrency, formatMoney } from '@/lib/format';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 type Props = {
   total: number;
@@ -87,6 +87,7 @@ export function PaymentSection({
 }
 
 function ChangeBox({ result }: { result: ChangeResult }) {
+  const { colors } = useTheme();
   const ok = result.ok;
   return (
     <View

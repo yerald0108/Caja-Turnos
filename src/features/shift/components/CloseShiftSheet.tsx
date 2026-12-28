@@ -20,7 +20,7 @@ import { formatCurrency } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { loadShiftTransfers } from '@/services/evidence.service';
 import { closeShift } from '@/services/shift.service';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import { BillCounter } from './BillCounter';
 import { CashTotalBar } from './CashTotalBar';
 import { CurrencyFields } from './CurrencyFields';
@@ -71,6 +71,7 @@ type ContentProps = {
 };
 
 function CloseShiftContent({ shiftId, summary, onClosed }: ContentProps) {
+  const { colors } = useTheme();
   const form = useCloseForm(summary);
   const { cash, texts, setters, opening, extra, usd, eur, transfers } = form;
   const [saving, setSaving] = useState(false);
@@ -341,7 +342,7 @@ function CloseShiftContent({ shiftId, summary, onClosed }: ContentProps) {
         </View>
       </BottomSheetScrollView>
 
-      <View style={styles.actions}>
+      <View style={[styles.actions, { borderTopColor: colors.border }]}>
         <Button
           label="Limpiar"
           icon={Eraser}
@@ -385,7 +386,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingTop: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
   },
   clearButton: { flex: 1 },
   closeButton: { flex: 2 },

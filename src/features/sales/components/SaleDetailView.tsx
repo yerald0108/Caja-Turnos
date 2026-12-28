@@ -14,7 +14,7 @@ import { formatDateTime } from '@/lib/date';
 import { formatCurrency, formatQuantity } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { prepareCorrection, type SaleDetail } from '@/services/sale.service';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import { VoidSaleSheet } from './VoidSaleSheet';
 import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 import { TransferEvidenceSection } from './TransferEvidenceSection';
@@ -26,6 +26,7 @@ type Props = {
 
 export function SaleDetailView({ detail, onChanged }: Props) {
   const router = useRouter();
+    const { colors } = useTheme();
   const voidSheet = useRef<AppSheetHandle>(null);
   const { sale, items, shiftIsOpen, replaces, replacedBy } = detail;
 
@@ -93,7 +94,7 @@ export function SaleDetailView({ detail, onChanged }: Props) {
         </View>
 
         {voided ? (
-          <Card style={styles.warning}>
+          <Card style={[styles.warning, { borderColor: colors.border }]}>
             <AppText variant="bodyStrong" tone="danger">
               {replacedBy ? `Corregida por la venta #${replacedBy.number}` : 'Venta anulada'}
             </AppText>
@@ -117,7 +118,7 @@ export function SaleDetailView({ detail, onChanged }: Props) {
         ) : null}
 
         {replaces ? (
-          <Card style={styles.warning}>
+          <Card style={[styles.warning, { borderColor: colors.border }]}>
             <AppText variant="bodyStrong">{`Corrige la venta #${replaces.number}`}</AppText>
             <Button
               label={`Ver venta #${replaces.number}`}
@@ -216,7 +217,7 @@ function DetailRow({ label, value, strong = false }: { label: string; value: str
 const styles = StyleSheet.create({
   content: { gap: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xxxl },
   badges: { flexDirection: 'row', gap: spacing.sm },
-  warning: { gap: spacing.sm, borderWidth: 1, borderColor: colors.border },
+  warning: { gap: spacing.sm, borderWidth: 1 },
   card: { gap: spacing.md },
   itemRow: {
     flexDirection: 'row',

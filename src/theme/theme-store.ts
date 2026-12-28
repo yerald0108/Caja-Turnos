@@ -4,7 +4,6 @@ import { create } from 'zustand';
 import {
   DEFAULT_THEME_MODE,
   parseThemeMode,
-  resolveScheme,
   type ColorScheme,
   type ThemeMode,
 } from '@/domain/appearance';
@@ -32,9 +31,6 @@ const savedMode = readSavedMode();
 // Se lee antes de aplicar un tema fijo, para conocer el del teléfono.
 const detectedSystem = toScheme(Appearance.getColorScheme());
 applyNativeScheme(savedMode);
-
-/** Tema con el que abre la app. Lo usa el atajo de compatibilidad de `colors`. */
-export const initialScheme: ColorScheme = resolveScheme(savedMode, detectedSystem);
 
 type ThemeStore = {
   /** Lo que eligió el usuario: automático, claro u oscuro. */

@@ -9,7 +9,7 @@ import {
 } from '@/domain/models/cash-movement';
 import { formatTime } from '@/lib/date';
 import { formatMoney } from '@/lib/format';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 type Props = { movements: readonly CashMovement[] };
 
@@ -32,6 +32,7 @@ export function CashMovementList({ movements }: Props) {
 }
 
 function MovementRow({ movement }: { movement: CashMovement }) {
+  const { colors } = useTheme();
   const isOut = movement.direction === 'out';
   const Icon = isOut ? ArrowUpRight : ArrowDownLeft;
   const time = formatTime(movement.createdAt);

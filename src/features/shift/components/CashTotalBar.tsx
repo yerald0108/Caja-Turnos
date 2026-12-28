@@ -1,7 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { formatCurrency } from '@/lib/format';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
 
 type Props = {
   label: string;
@@ -11,7 +11,22 @@ type Props = {
   hint?: string;
 };
 
+const useStyles = makeStyles(({ colors, shadows }) => ({
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    ...shadows.soft,
+  },
+  texts: { flex: 1, gap: spacing.xs },
+}));
+
 export function CashTotalBar({ label, total, bills, hint }: Props) {
+  const styles = useStyles();
   const billsText = `${bills} ${bills === 1 ? 'billete' : 'billetes'}`;
   const caption = hint ? `${billsText} · ${hint}` : billsText;
 
@@ -29,17 +44,3 @@ export function CashTotalBar({ label, total, bills, hint }: Props) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    ...shadows.soft,
-  },
-  texts: { flex: 1, gap: spacing.xs },
-});

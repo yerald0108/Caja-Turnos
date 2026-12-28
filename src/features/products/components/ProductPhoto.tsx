@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { Package } from 'lucide-react-native';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
-import { colors } from '@/theme';
+import { makeStyles, useTheme } from '@/theme';
 
 type Props = {
   /** Foto como "data URI", o null si el producto no tiene. */
@@ -13,8 +13,19 @@ type Props = {
   letterVariant?: 'display' | 'heading';
 };
 
+const useStyles = makeStyles(({ colors }) => ({
+  box: {
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+}));
+
 /** Foto del producto. Sin foto muestra la letra inicial y, sin nombre, un icono de caja. */
 export function ProductPhoto({ uri, name, style, letterVariant = 'display' }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const letter = name.trim().charAt(0).toUpperCase();
 
   return (
@@ -37,12 +48,3 @@ export function ProductPhoto({ uri, name, style, letterVariant = 'display' }: Pr
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  box: {
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-});

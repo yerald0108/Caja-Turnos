@@ -1,11 +1,11 @@
 import { ArrowRight, QrCode, Trash2 } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { formatCurrency, formatMoney } from '@/lib/format';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
 
 type Props = {
   total: number;
@@ -24,6 +24,27 @@ type Props = {
   onHeight: (height: number) => void;
 };
 
+const useStyles = makeStyles(({ colors, shadows }) => ({
+  bar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: spacing.sm,
+    gap: spacing.md,
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.floating,
+  },
+  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  totalBlock: { flex: 1, gap: spacing.xs },
+  group: { gap: spacing.sm },
+  row: { flexDirection: 'row', gap: spacing.sm },
+  flex: { flex: 1 },
+}));
+
 export function QuickCheckoutBar({
   total,
   productCount,
@@ -37,6 +58,7 @@ export function QuickCheckoutBar({
   onDiscard,
   onHeight,
 }: Props) {
+  const styles = useStyles();
   const subtitle =
     correctionNumber !== null
       ? `Corrige la venta #${correctionNumber}`
@@ -110,24 +132,3 @@ export function QuickCheckoutBar({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  bar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: spacing.sm,
-    gap: spacing.md,
-    padding: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    ...shadows.floating,
-  },
-  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  totalBlock: { flex: 1, gap: spacing.xs },
-  group: { gap: spacing.sm },
-  row: { flexDirection: 'row', gap: spacing.sm },
-  flex: { flex: 1 },
-});

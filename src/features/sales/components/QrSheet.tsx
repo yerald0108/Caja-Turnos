@@ -3,17 +3,18 @@ import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { Copy, QrCode } from 'lucide-react-native';
 import { useEffect, useState, type RefObject } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { AppSheet, type AppSheetHandle } from '@/components/sheet/AppSheet';
 import { toast } from '@/components/toast/toast';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
+import { Spinner } from '@/components/ui/Spinner';
 import { buildCopyText, formatCardInput } from '@/domain/transfer-details';
 import { formatCurrency } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { getQrImageUri } from '@/services/qr-image.service';
 import { loadTransferDetails, type TransferDetails } from '@/services/settings.service';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -29,6 +30,43 @@ type Props = {
 type Loaded =
   | { status: 'loading' }
   | { status: 'ready'; qrUri: string | null; details: TransferDetails };
+
+const useStyles = makeStyles(({ colors }) => ({
+  fill: { flex: 1, gap: spacing.md },
+  scroll: { gap: spacing.lg, paddingBottom: spacing.lg },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  amountBox: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceMuted,
+  },
+  // El QR siempre va sobre blanco, también en modo oscuro, para que la cámara lo lea bien.
+  image: {
+    width: '100%',
+    aspectRatio: 1,
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.lg,
+  },
+  noQr: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl },
+  centerText: { textAlign: 'center' },
+  iconWrap: {
+    width: 76,
+    height: 76,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  details: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+  },
+  line: { gap: spacing.xs },
+}));
 
 export function QrSheet({
   sheetRef,
@@ -60,6 +98,8 @@ export function QrSheet({
 type ContentProps = Pick<Props, 'amount' | 'confirmLabel' | 'confirming' | 'onConfirm'>;
 
 function QrContent({ amount, confirmLabel, confirming, onConfirm }: ContentProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [state, setState] = useState<Loaded>({ status: 'loading' });
 
   useEffect(() => {
@@ -83,7 +123,7 @@ function QrContent({ amount, confirmLabel, confirming, onConfirm }: ContentProps
   if (state.status === 'loading') {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator color={colors.primary} />
+        <Spinner />
       </View>
     );
   }
@@ -171,6 +211,8 @@ function QrContent({ amount, confirmLabel, confirming, onConfirm }: ContentProps
 }
 
 function DetailLine({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.line}>
       <AppText variant="caption" tone="secondary">
@@ -180,39 +222,3 @@ function DetailLine({ label, value }: { label: string; value: string }) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  fill: { flex: 1, gap: spacing.md },
-  scroll: { gap: spacing.lg, paddingBottom: spacing.lg },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  amountBox: {
-    alignItems: 'center',
-    gap: spacing.xs,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceMuted,
-  },
-  image: {
-    width: '100%',
-    aspectRatio: 1,
-    backgroundColor: '#FFFFFF',
-    borderRadius: radius.lg,
-  },
-  noQr: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl },
-  centerText: { textAlign: 'center' },
-  iconWrap: {
-    width: 76,
-    height: 76,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  details: {
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-  },
-  line: { gap: spacing.xs },
-});

@@ -1,14 +1,46 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Card } from '@/components/ui/Card';
 import type { TopProduct } from '@/domain/models/shift-report';
 import { shareOfMax } from '@/domain/shift-report';
 import { formatCurrency, formatQuantity } from '@/lib/format';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
 
 type Props = { products: readonly TopProduct[] };
 
+const useStyles = makeStyles(({ colors }) => ({
+  card: { gap: spacing.lg },
+  header: { gap: spacing.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  rank: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  info: { flex: 1, gap: spacing.xs },
+  rowBetween: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  name: { flex: 1 },
+  track: {
+    height: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+    overflow: 'hidden',
+    marginTop: spacing.xs,
+  },
+  fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.primary },
+}));
+
 export function TopProductsList({ products }: Props) {
+  const styles = useStyles();
+
   if (products.length === 0) {
     return null;
   }
@@ -56,33 +88,3 @@ export function TopProductsList({ products }: Props) {
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  card: { gap: spacing.lg },
-  header: { gap: spacing.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  rank: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  info: { flex: 1, gap: spacing.xs },
-  rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  name: { flex: 1 },
-  track: {
-    height: 6,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceMuted,
-    overflow: 'hidden',
-    marginTop: spacing.xs,
-  },
-  fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.primary },
-});

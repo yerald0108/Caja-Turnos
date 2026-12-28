@@ -1,10 +1,10 @@
 import { TriangleAlert } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Spinner } from '@/components/ui/Spinner';
 import type { Shift } from '@/domain/models/shift';
 import { useShift } from '@/features/shift/hooks/useShift';
-import { colors } from '@/theme';
 import { NoShiftState } from './NoShiftState';
 
 type Props = {
@@ -19,7 +19,7 @@ export function ShiftGate({ children }: Props) {
   if (status === 'idle' || status === 'loading') {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.primary} />
+        <Spinner />
       </View>
     );
   }

@@ -1,6 +1,6 @@
 import { ArrowLeftRight, Lock } from 'lucide-react-native';
 import { useRef } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import type { AppSheetHandle } from '@/components/sheet/AppSheet';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Divider } from '@/components/ui/Divider';
 import { ValueRow } from '@/components/ui/ValueRow';
+import { Spinner } from '@/components/ui/Spinner';
 import type { Shift } from '@/domain/models/shift';
 import { ShiftSalesSection } from '@/features/sales/components/ShiftSalesSection';
 import { ShiftComparisonCard } from '@/features/summary/components/ShiftComparisonCard';
@@ -16,7 +17,7 @@ import { ShiftSummaryCard } from '@/features/summary/components/ShiftSummaryCard
 import { useShiftSummary } from '@/features/summary/hooks/useShiftSummary';
 import { formatDate, formatTime } from '@/lib/date';
 import { formatCurrency } from '@/lib/format';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import { CashMovementList } from './CashMovementList';
 import { CashMovementSheet } from './CashMovementSheet';
 import { CloseShiftSheet } from './CloseShiftSheet';
@@ -27,6 +28,7 @@ export function ShiftPanel({ shift }: Props) {
   const { snapshot, error, reload } = useShiftSummary(shift.id);
   const movementSheet = useRef<AppSheetHandle>(null);
   const closeSheet = useRef<AppSheetHandle>(null);
+  const { colors } = useTheme();
 
   if (error) {
     return (
@@ -43,7 +45,7 @@ export function ShiftPanel({ shift }: Props) {
   if (!snapshot) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.primary} />
+        <Spinner />
       </View>
     );
   }
@@ -101,7 +103,12 @@ export function ShiftPanel({ shift }: Props) {
         <CashMovementList movements={movements} />
       </ScrollView>
 
-      <View style={styles.bar}>
+      <View
+        style={[
+          styles.bar,
+          { backgroundColor: colors.background, borderTopColor: colors.border },
+        ]}
+      >
         <Button label="Cerrar turno" icon={Lock} onPress={() => closeSheet.current?.present()} />
       </View>
 
@@ -130,8 +137,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
-    backgroundColor: colors.background,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
   },
 });
