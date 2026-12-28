@@ -18,6 +18,11 @@ function readSavedMode(): ThemeMode {
   }
 }
 
+/** Lo que se le pide al sistema: un tema fijo, o "unspecified" para seguir al teléfono. */
+function nativeOverride(mode: ThemeMode): 'light' | 'dark' | 'unspecified' {
+  return mode === 'system' ? 'unspecified' : mode;
+}
+
 /** Tema elegido por el usuario. Se lee una sola vez, al arrancar la app. */
 export const themeMode: ThemeMode = readSavedMode();
 
@@ -28,11 +33,11 @@ export const isDark = colorScheme === 'dark';
 
 /** Hace que los elementos del sistema (teclado, menús) usen el mismo tema que la app. */
 export function applyNativeScheme(): void {
-  Appearance.setColorScheme(themeMode === 'system' ? null : themeMode);
+  Appearance.setColorScheme(nativeOverride(themeMode));
 }
 
 /** Guarda el tema elegido. Se aplica al reiniciar la app. */
 export function persistThemeMode(mode: ThemeMode): void {
   Storage.setItemSync(STORAGE_KEY, mode);
-  Appearance.setColorScheme(mode === 'system' ? null : mode);
+  Appearance.setColorScheme(nativeOverride(mode));
 }
