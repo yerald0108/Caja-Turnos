@@ -76,6 +76,9 @@ import {
   textsFromLines,
   type CountCandidate,
 } from '../src/domain/product-count';
+import { parseThemeMode, resolveScheme } from '../src/domain/appearance';
+import { contrastRatio } from '../src/lib/contrast';
+import { palettes } from '../src/theme/palettes';
 
 
 let failures = 0;
@@ -849,6 +852,79 @@ check(
   ['falta', 'sobra', 'sin-contar', 'exacto'],
 );
 check('Resumen de un conteo vacío', summarizeCount([]).total, 0);
+
+// ---------- Tema claro y oscuro ----------
+check('Tema sin guardar es automático', parseThemeMode(null), 'system');
+check('Tema oscuro guardado', parseThemeMode('dark'), 'dark');
+check('Tema claro guardado', parseThemeMode('light'), 'light');
+check('Tema dañado vuelve al automático', parseThemeMode('basura'), 'system');
+check('Automático con el teléfono en oscuro', resolveScheme('system', 'dark'), 'dark');
+check('Automático con el teléfono en claro', resolveScheme('system', 'light'), 'light');
+check('Automático sin saber el tema del teléfono', resolveScheme('system', null), 'light');
+check('Claro ignora al teléfono', resolveScheme('light', 'dark'), 'light');
+check('Oscuro ignora al teléfono', resolveScheme('dark', undefined), 'dark');
+
+check('Contraste: negro sobre blanco', Math.round(contrastRatio('#000000', '#FFFFFF')), 21);
+check('Contraste: un color consigo mismo', contrastRatio('#336699', '#336699'), 1);
+
+check(
+  'Los dos temas tienen exactamente los mismos colores',
+  Object.keys(palettes.light).sort(),
+  Object.keys(palettes.dark).sort(),
+);
+
+const HEX = /^#[0-9A-F]{6}$/i;
+for (const scheme of ['light', 'dark'] as const) {
+  const palette = palettes[scheme];
+  const label = `Tema ${scheme}`;
+
+  const solid = Object.entries(palette)
+    .filter(([key]) => key !== 'overlay' && key !== 'chartPalette')
+    .map(([, value]) => value as string);
+  check(`${label}: colores sólidos bien escritos`, solid.every((value) => HEX.test(value)), true);
+  check(`${label}: colores de los gráficos`, palette.chartPalette.every((value) => HEX.test(value)), true);
+  check(`${label}: seis colores en los gráficos`, palette.chartPalette.length, 6);
+
+  check(`${label}: texto sobre el fondo se lee muy bien`, contrastRatio(palette.text, palette.background) >= 7, true);
+  check(`${label}: texto sobre las tarjetas se lee muy bien`, contrastRatio(palette.text, palette.surface) >= 7, true);
+  check(
+    `${label}: texto secundario sobre las tarjetas`,
+    contrastRatio(palette.textSecondary, palette.surface) >= 4.5,
+    true,
+  );
+  check(
+    `${label}: texto secundario sobre el fondo`,
+    contrastRatio(palette.textSecondary, palette.background) >= 4.5,
+    true,
+  );
+  check(`${label}: texto tenue sobre las tarjetas`, contrastRatio(palette.textMuted, palette.surface) >= 3, true);
+  check(`${label}: texto tenue sobre el fondo`, contrastRatio(palette.textMuted, palette.background) >= 3, true);
+  check(
+    `${label}: texto de los botones principales`,
+    contrastRatio(palette.onPrimary, palette.primary) >= 4.5,
+    true,
+  );
+  check(
+    `${label}: texto de los botones de peligro`,
+    contrastRatio(palette.onPrimary, palette.danger) >= 4.5,
+    true,
+  );
+  check(
+    `${label}: éxito sobre su fondo suave`,
+    contrastRatio(palette.success, palette.successSoft) >= 4.5,
+    true,
+  );
+  check(
+    `${label}: error sobre su fondo suave`,
+    contrastRatio(palette.danger, palette.dangerSoft) >= 4.5,
+    true,
+  );
+  check(
+    `${label}: aviso sobre su fondo suave`,
+    contrastRatio(palette.warning, palette.warningSoft) >= 4.5,
+    true,
+  );
+}
 
 if (failures > 0) {
   throw new Error(`${failures} comprobaciones fallaron`);

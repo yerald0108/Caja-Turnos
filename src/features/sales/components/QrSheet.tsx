@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     aspectRatio: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: '#FFFFFF',
     borderRadius: radius.lg,
   },
   noQr: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl },

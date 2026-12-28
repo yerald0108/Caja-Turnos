@@ -6,6 +6,7 @@ import { AboutCard } from '@/features/settings/components/AboutCard';
 import { BackupActions } from '@/features/settings/components/BackupActions';
 import { QrSettings } from '@/features/settings/components/QrSettings';
 import { StockPolicySettings } from '@/features/settings/components/StockPolicySettings';
+import { ThemeSettings } from '@/features/settings/components/ThemeSettings';
 import { VibrationSettings } from '@/features/settings/components/VibrationSettings';
 
 export default function SettingsScreen() {
@@ -15,6 +16,7 @@ export default function SettingsScreen() {
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <ScreenHeader title="Ajustes" onBack={() => router.back()} />
+      <ThemeSettings />
       <QrSettings refreshKey={refreshKey} />
       <StockPolicySettings />
       <VibrationSettings />

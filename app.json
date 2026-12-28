@@ -6,8 +6,8 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#F8F4EE",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F6F7F9",
     "android": {
       "package": "com.yerald.cajaturnos",
       "adaptiveIcon": {

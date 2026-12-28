@@ -25,7 +25,7 @@ export function ToggleRow({ label, description, value, onValueChange }: Props) {
         value={value}
         onValueChange={onValueChange}
         trackColor={{ false: colors.border, true: colors.primary }}
-        thumbColor={colors.surface}
+        thumbColor={colors.thumb}
         ios_backgroundColor={colors.border}
       />
     </View>
