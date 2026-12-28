@@ -1,13 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Receipt, TriangleAlert } from 'lucide-react-native';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Screen } from '@/components/layout/Screen';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Spinner } from '@/components/ui/Spinner';
 import { SaleDetailView } from '@/features/sales/components/SaleDetailView';
 import { useSaleDetail } from '@/features/sales/hooks/useSaleDetail';
 import { formatDateTime } from '@/lib/date';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 export default function SaleScreen() {
   const router = useRouter();
@@ -26,7 +27,7 @@ export default function SaleScreen() {
 
       {state.status === 'loading' ? (
         <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
+          <Spinner />
         </View>
       ) : state.status === 'not-found' ? (
         <EmptyState

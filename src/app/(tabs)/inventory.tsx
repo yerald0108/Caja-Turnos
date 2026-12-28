@@ -1,14 +1,17 @@
 import { useRouter } from 'expo-router';
 import { Package, Plus, Search, TriangleAlert } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 import { Screen } from '@/components/layout/Screen';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import type { AppSheetHandle } from '@/components/sheet/AppSheet';
+import { toast } from '@/components/toast/toast';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
 import { SearchField } from '@/components/ui/SearchField';
+import { Spinner } from '@/components/ui/Spinner';
 import { stockLevel } from '@/domain/inventory';
 import type { ProductWithPresentations } from '@/domain/models/product';
 import { ProductActionsSheet } from '@/features/inventory/components/ProductActionsSheet';
@@ -17,11 +20,9 @@ import { categoriesOf, filterCatalog } from '@/features/products/catalog';
 import { CategoryChips } from '@/features/products/components/CategoryChips';
 import { ProductCard } from '@/features/products/components/ProductCard';
 import { useCatalog } from '@/features/products/hooks/useProducts';
-import { colors, spacing } from '@/theme';
-import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
-import { toast } from '@/components/toast/toast';
 import { haptics } from '@/lib/haptics';
 import { archiveProduct } from '@/services/product.service';
+import { spacing } from '@/theme';
 
 export default function InventoryScreen() {
   const router = useRouter();
@@ -106,7 +107,7 @@ export default function InventoryScreen() {
       <Screen>
         <ScreenHeader title="Inventario" />
         <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
+          <Spinner />
         </View>
       </Screen>
     );
@@ -139,7 +140,7 @@ export default function InventoryScreen() {
       ) : null}
       {hasProducts ? (
         <>
-        <SearchField value={query} onChangeText={setQuery} />
+          <SearchField value={query} onChangeText={setQuery} />
           <CategoryChips categories={categories} selected={activeCategory} onSelect={setCategory} />
         </>
       ) : null}

@@ -1,13 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Clock, TriangleAlert } from 'lucide-react-native';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Screen } from '@/components/layout/Screen';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Spinner } from '@/components/ui/Spinner';
 import { ShiftDetailView } from '@/features/shift/components/ShiftDetailView';
 import { useShiftDetail } from '@/features/shift/hooks/useShiftDetail';
 import { formatDayLabel, formatTime, nowMs } from '@/lib/date';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 export default function ShiftDetailScreen() {
   const router = useRouter();
@@ -30,7 +31,7 @@ export default function ShiftDetailScreen() {
 
       {state.status === 'loading' ? (
         <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
+          <Spinner />
         </View>
       ) : state.status === 'not-found' ? (
         <EmptyState

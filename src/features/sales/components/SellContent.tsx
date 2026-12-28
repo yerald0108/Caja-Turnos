@@ -1,12 +1,13 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Package, Search, TriangleAlert } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 import type { AppSheetHandle } from '@/components/sheet/AppSheet';
 import { toast } from '@/components/toast/toast';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SearchField } from '@/components/ui/SearchField';
+import { Spinner } from '@/components/ui/Spinner';
 import {
   lastLineOfProduct,
   quantityAfterRemovingOne,
@@ -23,7 +24,7 @@ import { useNow } from '@/features/sales/hooks/useNow';
 import { useCartStore } from '@/features/sales/store/cart.store';
 import { useSettingsStore } from '@/features/settings/store/settings.store';
 import { haptics } from '@/lib/haptics';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 import { CartSheet } from './CartSheet';
 import { PausedSalesBar } from './PausedSalesBar';
 import { PresentationPickerSheet } from './PresentationPickerSheet';
@@ -120,7 +121,7 @@ export function SellContent({ shift }: { shift: Shift }) {
   if (items === null) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.primary} />
+        <Spinner />
       </View>
     );
   }

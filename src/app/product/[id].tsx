@@ -1,12 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Package, TriangleAlert } from 'lucide-react-native';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Screen } from '@/components/layout/Screen';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Spinner } from '@/components/ui/Spinner';
 import { ProductForm } from '@/features/products/components/ProductForm';
 import { useProductFormData } from '@/features/products/hooks/useProductFormData';
-import { colors } from '@/theme';
 
 export default function ProductScreen() {
   const router = useRouter();
@@ -32,7 +32,7 @@ export default function ProductScreen() {
       <ScreenHeader title="Producto" onBack={() => router.back()} />
       {data.status === 'loading' ? (
         <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
+          <Spinner />
         </View>
       ) : data.status === 'not-found' ? (
         <EmptyState

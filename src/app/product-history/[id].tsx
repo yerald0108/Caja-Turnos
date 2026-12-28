@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { History, Package, TriangleAlert } from 'lucide-react-native';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { Screen } from '@/components/layout/Screen';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { AppText } from '@/components/ui/AppText';
@@ -8,11 +8,12 @@ import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { Divider } from '@/components/ui/Divider';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Spinner } from '@/components/ui/Spinner';
 import { stockLevel } from '@/domain/inventory';
 import { StockMovementRow } from '@/features/inventory/components/StockMovementRow';
 import { useProductHistory } from '@/features/inventory/hooks/useProductHistory';
 import { formatQuantity } from '@/lib/format';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 export default function ProductHistoryScreen() {
   const router = useRouter();
@@ -25,7 +26,7 @@ export default function ProductHistoryScreen() {
         <ScreenHeader eyebrow="Historial" title="Producto" onBack={() => router.back()} />
         {state.status === 'loading' ? (
           <View style={styles.center}>
-            <ActivityIndicator color={colors.primary} />
+            <Spinner />
           </View>
         ) : state.status === 'not-found' ? (
           <EmptyState

@@ -24,9 +24,9 @@ type Props = {
 };
 
 export function TransferEvidenceSection({ saleId, initialUri, editable = true, onChanged }: Props) {
+  const { colors } = useTheme();
   /** Foto guardada desde esta pantalla. Mientras sea undefined se usa la que viene del padre. */
   const [saved, setSaved] = useState<string | undefined>(undefined);
-  const { colors } = useTheme();
   const [busy, setBusy] = useState<PhotoSource | null>(null);
   const [viewing, setViewing] = useState(false);
 
@@ -76,7 +76,11 @@ export function TransferEvidenceSection({ saleId, initialUri, editable = true, o
             accessibilityLabel="Ver la evidencia a pantalla completa"
             onPress={() => setViewing(true)}
           >
-          style={[styles.preview, { backgroundColor: colors.surfaceMuted }]}
+            <Image
+              source={{ uri }}
+              contentFit="cover"
+              style={[styles.preview, { backgroundColor: colors.surfaceMuted }]}
+            />
           </Pressable>
           <Badge label="Evidencia guardada · toca para ampliar" tone="success" />
         </View>

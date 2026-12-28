@@ -1,13 +1,14 @@
 import { useRouter } from 'expo-router';
 import { Clock, TriangleAlert } from 'lucide-react-native';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { Screen } from '@/components/layout/Screen';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Spinner } from '@/components/ui/Spinner';
 import { ShiftHistoryItem } from '@/features/shift/components/ShiftHistoryItem';
 import { useShiftHistory } from '@/features/shift/hooks/useShiftHistory';
 import { nowMs } from '@/lib/date';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 export default function ShiftsScreen() {
   const router = useRouter();
@@ -19,7 +20,7 @@ export default function ShiftsScreen() {
         <ScreenHeader title="Historial" onBack={() => router.back()} />
         {state.status === 'loading' ? (
           <View style={styles.center}>
-            <ActivityIndicator color={colors.primary} />
+            <Spinner />
           </View>
         ) : (
           <EmptyState
