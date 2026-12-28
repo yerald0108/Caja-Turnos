@@ -3,7 +3,11 @@ import { Minus, Plus } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Divider } from '@/components/ui/Divider';
-import { BILL_DENOMINATIONS, MAX_BILL_COUNT, type Denomination } from '@/constants/denominations';
+import {
+  BILL_DENOMINATIONS_DESC,
+  MAX_BILL_COUNT,
+  type Denomination,
+} from '@/constants/denominations';
 import type { CashCounts } from '@/domain/cash-count';
 import { formatMoney } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
@@ -18,7 +22,7 @@ type Props = {
 export function BillCounter({ counts, onSet, onAdjust }: Props) {
   return (
     <View>
-      {BILL_DENOMINATIONS.map((denomination, index) => (
+      {BILL_DENOMINATIONS_DESC.map((denomination, index) => (
         <View key={denomination}>
           {index > 0 ? <Divider /> : null}
           <BillRow

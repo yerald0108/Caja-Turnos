@@ -1,4 +1,4 @@
-import { BILL_DENOMINATIONS } from '../src/constants/denominations';
+import { BILL_DENOMINATIONS, BILL_DENOMINATIONS_DESC } from '../src/constants/denominations';
 import { calculateChange, suggestCashAmounts } from '../src/domain/change';
 import { parseHeldSalePayload } from '../src/domain/models/held-sale';
 import { formatDayLabel, formatElapsed } from '../src/lib/date';
@@ -57,6 +57,7 @@ import {
   type StatSale,
   type StatWaste,
 } from '../src/domain/statistics';
+import { expectedAtClose, parseExtraWithdrawal } from '../src/domain/shift-close';
 
 let failures = 0;
 
@@ -664,6 +665,35 @@ check('Eje del gráfico para 7', niceCeiling(7), 8);
 check('Eje del gráfico para 120', niceCeiling(120), 150);
 check('Eje del gráfico para 1 250', niceCeiling(1250), 1500);
 check('Eje del gráfico para 1 000', niceCeiling(1000), 1000);
+
+// ---------- Cierre de turno: orden y retiros ----------
+check('Billetes de mayor a menor: empieza en 20 000', BILL_DENOMINATIONS_DESC[0], 20000);
+check('Billetes de mayor a menor: termina en 1', BILL_DENOMINATIONS_DESC[BILL_DENOMINATIONS_DESC.length - 1], 1);
+check('Siguen siendo 14 billetes', BILL_DENOMINATIONS_DESC.length, 14);
+check(
+  'El orden original no se modificó',
+  [BILL_DENOMINATIONS[0], BILL_DENOMINATIONS[13]],
+  [1, 20000],
+);
+
+check('Retiro vacío es cero', parseExtraWithdrawal('', 1000), { ok: true, amount: 0 });
+check('Retiro válido', parseExtraWithdrawal('200', 1000), { ok: true, amount: 200 });
+check('Retiro con separador de miles', parseExtraWithdrawal('1 000', 1000), { ok: true, amount: 1000 });
+check('Retiro igual al máximo', parseExtraWithdrawal('1000', 1000), { ok: true, amount: 1000 });
+check('Retiro mayor que lo esperado', parseExtraWithdrawal('1 500', 1000), { ok: false, reason: 'too-high' });
+check('Retiro con decimales', parseExtraWithdrawal('12,5', 1000), { ok: false, reason: 'invalid' });
+check('Retiro con letras', parseExtraWithdrawal('abc', 1000), { ok: false, reason: 'invalid' });
+
+check(
+  'Esperado al cerrar con un retiro extra',
+  expectedAtClose({ openingCash: 1000, cashSales: 3000, cashIn: 100, cashOut: 200, extraWithdrawal: 300 }),
+  3600,
+);
+check(
+  'Esperado al cerrar sin retiro extra',
+  expectedAtClose({ openingCash: 1000, cashSales: 3000, cashIn: 100, cashOut: 200, extraWithdrawal: 0 }),
+  3900,
+);
 
 if (failures > 0) {
   throw new Error(`${failures} comprobaciones fallaron`);

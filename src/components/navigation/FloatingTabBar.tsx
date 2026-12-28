@@ -1,4 +1,4 @@
-import type { Tabs } from 'expo-router';
+import { useRouter, type Tabs } from 'expo-router';
 import {
   ChartColumn,
   ClipboardList,
@@ -27,7 +27,8 @@ const ICONS: Record<string, LucideIcon> = {
 const BAR_PADDING = 6;
 const PILL_HEIGHT = 56;
 
-export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
+export function FloatingTabBar({ state, descriptors }: TabBarProps) {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardVisible();
   const [width, setWidth] = useState(0);
@@ -83,14 +84,9 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: T
               accessibilityLabel={title}
               accessibilityState={{ selected: focused }}
               onPress={() => {
-                const event = emitter.emit({
-                  type: 'tabPress',
-                  target: route.key,
-                  canPreventDefault: true,
-                });
-                if (!focused && !event.defaultPrevented) {
+                if (!focused) {
                   haptics.tap();
-                  navigateToTab(route.key);
+                  router.navigate(`/${route.name}`);
                 }
               }}
               style={styles.item}

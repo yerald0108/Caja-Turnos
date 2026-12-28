@@ -197,19 +197,48 @@ export async function addCashMovement(
 }
 
 /** El cierre sí usa el contador de billetes: se guarda el conteo y se compara con lo esperado. */
+export type CloseShiftInput = {
+  counts: CashCounts;
+  /** Retiros o pagos en efectivo que no estaban registrados. Se guardan como un retiro del turno. */
+  extraWithdrawal: number;
+  note?: string | null;
+};
+
+/** El cierre usa el contador de billetes: se guarda el conteo y se compara con lo esperado. */
 export async function closeShift(
   shiftId: string,
-  counts: CashCounts,
-  note: string | null = null,
+  input: CloseShiftInput,
 ): Promise<CloseShiftResult> {
+  if (!Number.isSafeInteger(input.extraWithdrawal) || input.extraWithdrawal < 0) {
+    throw new RangeError('El retiro debe ser un monto entero, mayor o igual a cero');
+  }
+
   return runInTransaction(async (tx) => {
-    const snapshot = await readSnapshot(tx, shiftId);
-    if (!snapshot || snapshot.shift.status !== 'open') {
+    const current = await getShiftById(tx, shiftId);
+    if (!current || current.status !== 'open') {
       throw new AppError('SHIFT_NOT_OPEN', 'El turno ya está cerrado');
     }
 
+    // El retiro escrito al cerrar se registra antes de calcular lo esperado, para que cuente.
+    if (input.extraWithdrawal > 0) {
+      await insertCashMovement(tx, {
+        id: newId(),
+        shiftId,
+        direction: 'out',
+        category: 'withdrawal',
+        amount: input.extraWithdrawal,
+        note: 'Registrado al cerrar el turno',
+        createdAt: nowMs(),
+      });
+    }
+
+    const snapshot = await readSnapshot(tx, shiftId);
+    if (!snapshot) {
+      throw new AppError('SHIFT_NOT_OPEN', 'El turno ya no existe');
+    }
+
     const expectedCash = snapshot.summary.expectedCash;
-    const countedCash = totalOfCounts(counts);
+    const countedCash = totalOfCounts(input.counts);
     const reconciliation = reconcile(expectedCash, countedCash);
 
     await closeShiftRow(tx, {
@@ -218,9 +247,9 @@ export async function closeShift(
       expectedCash,
       countedCash,
       cashDifference: reconciliation.difference,
-      note,
+      note: input.note ?? null,
     });
-    await replaceCashCounts(tx, shiftId, 'closing', toCountRows(counts));
+    await replaceCashCounts(tx, shiftId, 'closing', toCountRows(input.counts));
 
     return { expectedCash, countedCash, reconciliation };
   });

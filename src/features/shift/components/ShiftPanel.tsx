@@ -112,11 +112,7 @@ export function ShiftPanel({ shift }: Props) {
           void reload();
         }}
       />
-      <CloseShiftSheet
-        sheetRef={closeSheet}
-        shiftId={shift.id}
-        expectedCash={summary.expectedCash}
-      />
+      <CloseShiftSheet sheetRef={closeSheet} shiftId={shift.id} summary={summary} />
     </View>
   );
 }

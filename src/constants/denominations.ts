@@ -4,6 +4,9 @@ export const BILL_DENOMINATIONS = [
 
 export type Denomination = (typeof BILL_DENOMINATIONS)[number];
 
+/** Las mismas denominaciones, de mayor a menor. Es el orden en que se cuentan los billetes. */
+export const BILL_DENOMINATIONS_DESC: readonly Denomination[] = [...BILL_DENOMINATIONS].reverse();
+
 /** Máximo de billetes por denominación en el contador. */
 export const MAX_BILL_COUNT = 9999;
 

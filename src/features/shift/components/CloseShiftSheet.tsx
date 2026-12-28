@@ -1,10 +1,19 @@
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { Eraser } from 'lucide-react-native';
 import { useRef, useState, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 import { AppSheet, type AppSheetHandle } from '@/components/sheet/AppSheet';
+import { toast } from '@/components/toast/toast';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
+import { ReadOnlyField } from '@/components/ui/ReadOnlyField';
+import { TextField } from '@/components/ui/TextField';
+import { ValueRow } from '@/components/ui/ValueRow';
+import { emptyCounts } from '@/domain/cash-count';
 import { reconcile } from '@/domain/cash-reconciliation';
+import { expectedAtClose, parseExtraWithdrawal } from '@/domain/shift-close';
+import type { ShiftSummary } from '@/domain/shift-summary';
 import { useCashCount } from '@/features/shift/hooks/useCashCount';
 import { useShiftStore } from '@/features/shift/store/shift.store';
 import { formatCurrency } from '@/lib/format';
@@ -14,17 +23,15 @@ import { spacing } from '@/theme';
 import { BillCounter } from './BillCounter';
 import { CashTotalBar } from './CashTotalBar';
 import { ReconciliationBadge } from './ReconciliationBadge';
-import { toast } from '@/components/toast/toast';
-import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
   shiftId: string;
-  /** Efectivo que debería haber en la caja según el sistema. */
-  expectedCash: number;
+  /** Resumen del turno en este momento. De aquí salen los datos del efectivo esperado. */
+  summary: ShiftSummary;
 };
 
-export function CloseShiftSheet({ sheetRef, shiftId, expectedCash }: Props) {
+export function CloseShiftSheet({ sheetRef, shiftId, summary }: Props) {
   const wasClosed = useRef(false);
 
   return (
@@ -43,7 +50,7 @@ export function CloseShiftSheet({ sheetRef, shiftId, expectedCash }: Props) {
     >
       <CloseShiftContent
         shiftId={shiftId}
-        expectedCash={expectedCash}
+        summary={summary}
         onClosed={() => {
           wasClosed.current = true;
           sheetRef.current?.dismiss();
@@ -55,20 +62,37 @@ export function CloseShiftSheet({ sheetRef, shiftId, expectedCash }: Props) {
 
 type ContentProps = {
   shiftId: string;
-  expectedCash: number;
+  summary: ShiftSummary;
   onClosed: () => void;
 };
 
-function CloseShiftContent({ shiftId, expectedCash, onClosed }: ContentProps) {
-  const { counts, total, bills, setQuantity, adjust } = useCashCount();
+function CloseShiftContent({ shiftId, summary, onClosed }: ContentProps) {
+  const { counts, total, bills, setQuantity, adjust, replace } = useCashCount();
+  const [extraText, setExtraText] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const result = reconcile(expectedCash, total);
+  const extra = parseExtraWithdrawal(extraText, summary.expectedCash);
+  const extraAmount = extra.ok ? extra.amount : 0;
+  const extraError = extra.ok
+    ? undefined
+    : extra.reason === 'invalid'
+      ? 'Escribe un monto entero, sin decimales'
+      : `No puede ser mayor que el efectivo esperado (${formatCurrency(summary.expectedCash)})`;
+
+  const expected = expectedAtClose({
+    openingCash: summary.openingCash,
+    cashSales: summary.cashSales,
+    cashIn: summary.cashIn,
+    cashOut: summary.cashOut,
+    extraWithdrawal: extraAmount,
+  });
+  const result = reconcile(expected, total);
+  const hasInput = bills > 0 || extraText.trim() !== '';
 
   const performClose = async () => {
     setSaving(true);
     try {
-      const closed = await closeShift(shiftId, counts);
+      const closed = await closeShift(shiftId, { counts, extraWithdrawal: extraAmount });
       haptics.success();
       const { status, amount } = closed.reconciliation;
       const detail =
@@ -115,13 +139,29 @@ function CloseShiftContent({ shiftId, expectedCash, onClosed }: ContentProps) {
     }
   };
 
+  const clearFields = async () => {
+    const confirmed = await confirmDialog({
+      title: 'Limpiar campos',
+      message:
+        'Se borrarán el conteo de billetes y los retiros que escribiste. El fondo inicial no cambia.',
+      confirmLabel: 'Limpiar',
+      tone: 'danger',
+    });
+    if (!confirmed) {
+      return;
+    }
+    replace(emptyCounts());
+    setExtraText('');
+    haptics.tap();
+  };
+
   return (
     <View style={styles.fill}>
       <CashTotalBar
         label="Efectivo contado"
         total={total}
         bills={bills}
-        hint={`esperado ${formatCurrency(expectedCash)}`}
+        hint={`esperado ${formatCurrency(expected)}`}
       />
 
       {bills > 0 ? (
@@ -138,12 +178,65 @@ function CloseShiftContent({ shiftId, expectedCash, onClosed }: ContentProps) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <BillCounter counts={counts} onSet={setQuantity} onAdjust={adjust} />
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <AppText variant="heading">Datos del turno</AppText>
+            <Button
+              label="Limpiar campos"
+              icon={Eraser}
+              variant="ghost"
+              size="md"
+              fullWidth={false}
+              disabled={!hasInput}
+              onPress={() => {
+                void clearFields();
+              }}
+            />
+          </View>
+
+          <ReadOnlyField
+            label="Fondo inicial"
+            value={formatCurrency(summary.openingCash)}
+            hint="El dinero con el que abriste el turno"
+          />
+
+          <View style={styles.rows}>
+            <ValueRow label="Ventas en efectivo" value={`+ ${formatCurrency(summary.cashSales)}`} />
+            <ValueRow label="Entradas de caja" value={`+ ${formatCurrency(summary.cashIn)}`} />
+            <ValueRow
+              label="Retiros y pagos ya registrados"
+              value={`- ${formatCurrency(summary.cashOut)}`}
+            />
+          </View>
+
+          <TextField
+            inSheet
+            label="Otros retiros o pagos en efectivo"
+            placeholder="0"
+            value={extraText}
+            onChangeText={setExtraText}
+            error={extraError}
+            keyboardType="number-pad"
+            suffix="CUP"
+            hint="Lo que sacaste de la caja y no registraste. Se guarda como un retiro del turno."
+          />
+        </View>
+
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <AppText variant="heading">Contar billetes</AppText>
+            <AppText variant="caption" tone="muted">
+              De mayor a menor
+            </AppText>
+          </View>
+          <BillCounter counts={counts} onSet={setQuantity} onAdjust={adjust} />
+        </View>
       </BottomSheetScrollView>
 
       <Button
         label="Cerrar turno"
         loading={saving}
+        disabled={!extra.ok}
         onPress={() => {
           void submit();
         }}
@@ -154,5 +247,13 @@ function CloseShiftContent({ shiftId, expectedCash, onClosed }: ContentProps) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, gap: spacing.md },
-  scroll: { paddingBottom: spacing.lg },
+  scroll: { gap: spacing.xxl, paddingBottom: spacing.lg },
+  section: { gap: spacing.lg },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  rows: { gap: spacing.md },
 });
