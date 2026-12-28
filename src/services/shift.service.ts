@@ -28,8 +28,10 @@ import {
   listCashCounts,
   listClosedShifts,
   replaceCashCounts,
+  setOpeningCash
 } from '@/repositories/shift.repository';
 import { listWastesForShift } from '@/repositories/stock-movement.repository';
+import { expectedAtClose } from '@/domain/shift-close';
 
 const HISTORY_LIMIT = 60;
 
@@ -196,27 +198,64 @@ export async function addCashMovement(
   });
 }
 
-/** El cierre sí usa el contador de billetes: se guarda el conteo y se compara con lo esperado. */
 export type CloseShiftInput = {
   counts: CashCounts;
+  /** Fondo inicial corregido al cerrar. Si es igual al del turno, no cambia nada. */
+  openingCash: number;
   /** Retiros o pagos en efectivo que no estaban registrados. Se guardan como un retiro del turno. */
   extraWithdrawal: number;
+  usd: { amount: number; rate: number };
+  eur: { amount: number; rate: number };
+  /** Transferencias recibidas según el usuario. Null si no las anotó. */
+  countedTransfers: number | null;
   note?: string | null;
 };
+
+function assertWholeMoney(value: number, name: string): void {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new RangeError(`${name} debe ser un monto entero, mayor o igual a cero`);
+  }
+}
+
+export type CloseDefaults = {
+  /** Tasa del dólar con la que se cerró el último turno. 0 si nunca se anotó. */
+  usdRate: number;
+  eurRate: number;
+};
+
+/** Valores con los que se rellena el cierre para no escribir la tasa de cero cada día. */
+export async function loadCloseDefaults(): Promise<CloseDefaults> {
+  const db = await getDb();
+  const last = await getLastClosedShift(db);
+  return { usdRate: last?.usdRate ?? 0, eurRate: last?.eurRate ?? 0 };
+}
 
 /** El cierre usa el contador de billetes: se guarda el conteo y se compara con lo esperado. */
 export async function closeShift(
   shiftId: string,
   input: CloseShiftInput,
 ): Promise<CloseShiftResult> {
-  if (!Number.isSafeInteger(input.extraWithdrawal) || input.extraWithdrawal < 0) {
-    throw new RangeError('El retiro debe ser un monto entero, mayor o igual a cero');
+  assertWholeMoney(input.openingCash, 'El fondo inicial');
+  assertWholeMoney(input.extraWithdrawal, 'El retiro');
+  assertWholeMoney(input.usd.amount, 'Los dólares');
+  assertWholeMoney(input.usd.rate, 'La tasa del dólar');
+  assertWholeMoney(input.eur.amount, 'Los euros');
+  assertWholeMoney(input.eur.rate, 'La tasa del euro');
+  if (input.countedTransfers !== null) {
+    assertWholeMoney(input.countedTransfers, 'Las transferencias recibidas');
+  }
+  if ((input.usd.amount > 0 && input.usd.rate === 0) || (input.eur.amount > 0 && input.eur.rate === 0)) {
+    throw new RangeError('Falta la tasa de cambio de los dólares o euros');
   }
 
   return runInTransaction(async (tx) => {
     const current = await getShiftById(tx, shiftId);
     if (!current || current.status !== 'open') {
       throw new AppError('SHIFT_NOT_OPEN', 'El turno ya está cerrado');
+    }
+
+    if (input.openingCash !== current.openingCash) {
+      await setOpeningCash(tx, shiftId, input.openingCash);
     }
 
     // El retiro escrito al cerrar se registra antes de calcular lo esperado, para que cuente.
@@ -237,7 +276,21 @@ export async function closeShift(
       throw new AppError('SHIFT_NOT_OPEN', 'El turno ya no existe');
     }
 
-    const expectedCash = snapshot.summary.expectedCash;
+    const { summary } = snapshot;
+    const expectedCash = expectedAtClose({
+      openingCash: summary.openingCash,
+      cashSales: summary.cashSales,
+      cashIn: summary.cashIn,
+      cashOut: summary.cashOut,
+      extraWithdrawal: 0,
+      foreignCup: input.usd.amount * input.usd.rate + input.eur.amount * input.eur.rate,
+    });
+    if (expectedCash < 0) {
+      throw new RangeError(
+        'El efectivo esperado no puede ser negativo. Revisa el fondo, los retiros y los dólares o euros.',
+      );
+    }
+
     const countedCash = totalOfCounts(input.counts);
     const reconciliation = reconcile(expectedCash, countedCash);
 
@@ -248,6 +301,11 @@ export async function closeShift(
       countedCash,
       cashDifference: reconciliation.difference,
       note: input.note ?? null,
+      usdAmount: input.usd.amount,
+      usdRate: input.usd.rate,
+      eurAmount: input.eur.amount,
+      eurRate: input.eur.rate,
+      countedTransfers: input.countedTransfers,
     });
     await replaceCashCounts(tx, shiftId, 'closing', toCountRows(input.counts));
 

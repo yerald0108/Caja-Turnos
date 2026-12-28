@@ -13,10 +13,15 @@ type ShiftRow = {
   counted_cash: number | null;
   cash_difference: number | null;
   note: string | null;
+  usd_amount: number;
+  usd_rate: number;
+  eur_amount: number;
+  eur_rate: number;
+  counted_transfers: number | null;
 };
 
 const COLUMNS =
-  'id, status, opened_at, closed_at, opening_cash, previous_closing_cash, expected_cash, counted_cash, cash_difference, note';
+  'id, status, opened_at, closed_at, opening_cash, previous_closing_cash, expected_cash, counted_cash, cash_difference, note, usd_amount, usd_rate, eur_amount, eur_rate, counted_transfers';
 
 function toShift(row: ShiftRow): Shift {
   return {
@@ -30,6 +35,11 @@ function toShift(row: ShiftRow): Shift {
     countedCash: row.counted_cash,
     cashDifference: row.cash_difference,
     note: row.note,
+    usdAmount: row.usd_amount,
+    usdRate: row.usd_rate,
+    eurAmount: row.eur_amount,
+    eurRate: row.eur_rate,
+    countedTransfers: row.counted_transfers,
   };
 }
 
@@ -73,6 +83,19 @@ export async function insertShift(db: DbExecutor, shift: NewShiftRow): Promise<v
   );
 }
 
+/** Corrige el fondo inicial de un turno que sigue abierto. */
+export async function setOpeningCash(
+  db: DbExecutor,
+  shiftId: string,
+  openingCash: number,
+): Promise<void> {
+  await db.runAsync(
+    "UPDATE shifts SET opening_cash = ? WHERE id = ? AND status = 'open'",
+    openingCash,
+    shiftId,
+  );
+}
+
 export type ShiftClosing = {
   id: string;
   closedAt: number;
@@ -80,19 +103,30 @@ export type ShiftClosing = {
   countedCash: number;
   cashDifference: number;
   note: string | null;
+  usdAmount: number;
+  usdRate: number;
+  eurAmount: number;
+  eurRate: number;
+  countedTransfers: number | null;
 };
 
 export async function closeShiftRow(db: DbExecutor, closing: ShiftClosing): Promise<void> {
   await db.runAsync(
     `UPDATE shifts
         SET status = 'closed', closed_at = ?, expected_cash = ?, counted_cash = ?,
-            cash_difference = ?, note = ?
+            cash_difference = ?, note = ?,
+            usd_amount = ?, usd_rate = ?, eur_amount = ?, eur_rate = ?, counted_transfers = ?
       WHERE id = ? AND status = 'open'`,
     closing.closedAt,
     closing.expectedCash,
     closing.countedCash,
     closing.cashDifference,
     closing.note,
+    closing.usdAmount,
+    closing.usdRate,
+    closing.eurAmount,
+    closing.eurRate,
+    closing.countedTransfers,
     closing.id,
   );
 }

@@ -1,4 +1,5 @@
 import type { DbExecutor } from '@/db/client';
+import type { TransferEvidenceEntry } from '@/domain/models/evidence';
 
 /** Guarda la evidencia de una venta. Si ya tenía una, la reemplaza. */
 export async function upsertEvidence(
@@ -23,4 +24,35 @@ export async function getEvidenceUri(db: DbExecutor, saleId: string): Promise<st
     saleId,
   );
   return row?.photo_uri ?? null;
+}
+
+type TransferRow = {
+  sale_id: string;
+  number: number;
+  created_at: number;
+  total: number;
+  photo_uri: string | null;
+};
+
+/** Transferencias cobradas de un turno (sin las anuladas), con su evidencia si la tienen. */
+export async function listTransferEvidenceOfShift(
+  db: DbExecutor,
+  shiftId: string,
+): Promise<TransferEvidenceEntry[]> {
+  const rows = await db.getAllAsync<TransferRow>(
+    `SELECT s.id AS sale_id, s.number AS number, s.created_at AS created_at,
+            s.total AS total, e.photo_uri AS photo_uri
+       FROM sales s
+       LEFT JOIN sale_evidences e ON e.sale_id = s.id
+      WHERE s.shift_id = ? AND s.status = 'completed' AND s.payment_method = 'transfer'
+      ORDER BY s.number`,
+    shiftId,
+  );
+  return rows.map((row) => ({
+    saleId: row.sale_id,
+    number: row.number,
+    createdAt: row.created_at,
+    total: row.total,
+    photoUri: row.photo_uri,
+  }));
 }

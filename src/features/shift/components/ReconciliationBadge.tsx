@@ -10,11 +10,11 @@ import type { Reconciliation, ReconciliationStatus } from '@/domain/cash-reconci
 import { formatCurrency } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
 
-type Context = 'opening' | 'closing';
+type Context = 'closing' | 'transfers';
 
 type Props = {
   reconciliation: Reconciliation;
-  /** "opening" compara con el cierre anterior; "closing" compara con el efectivo esperado. */
+  /** "closing" compara el efectivo de la caja; "transfers" compara las transferencias. */
   context: Context;
 };
 
@@ -26,15 +26,15 @@ const LOOK: Record<ReconciliationStatus, { background: string; color: string; ic
 
 function messageFor(reconciliation: Reconciliation, context: Context): string {
   const amount = formatCurrency(reconciliation.amount);
-  const suffix = context === 'opening' ? ' respecto al cierre anterior' : '';
+  const transfers = context === 'transfers';
 
   switch (reconciliation.status) {
     case 'balanced':
-      return context === 'opening' ? 'Coincide con el cierre anterior' : 'La caja cuadra';
+      return transfers ? 'Las transferencias cuadran' : 'La caja cuadra';
     case 'short':
-      return `Faltan ${amount}${suffix}`;
+      return transfers ? `Faltan ${amount} en transferencias` : `Faltan ${amount}`;
     case 'over':
-      return `Sobran ${amount}${suffix}`;
+      return transfers ? `Sobran ${amount} en transferencias` : `Sobran ${amount}`;
   }
 }
 

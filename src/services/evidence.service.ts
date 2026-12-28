@@ -1,8 +1,9 @@
-import { runInTransaction } from '@/db/client';
+import { getDb, runInTransaction } from '@/db/client';
 import { AppError } from '@/domain/errors';
+import type { TransferEvidenceEntry } from '@/domain/models/evidence';
 import { nowMs } from '@/lib/date';
 import { newId } from '@/lib/id';
-import { upsertEvidence } from '@/repositories/evidence.repository';
+import { listTransferEvidenceOfShift, upsertEvidence } from '@/repositories/evidence.repository';
 import { getSaleById } from '@/repositories/sale.repository';
 import { getShiftById } from '@/repositories/shift.repository';
 
@@ -24,4 +25,10 @@ export async function saveTransferEvidence(saleId: string, photoUri: string): Pr
 
     await upsertEvidence(tx, { id: newId(), saleId, photoUri, now: nowMs() });
   });
+}
+
+/** Transferencias de un turno con su evidencia, para repasarlas al cerrar. */
+export async function loadShiftTransfers(shiftId: string): Promise<TransferEvidenceEntry[]> {
+  const db = await getDb();
+  return listTransferEvidenceOfShift(db, shiftId);
 }

@@ -57,7 +57,14 @@ import {
   type StatSale,
   type StatWaste,
 } from '../src/domain/statistics';
-import { expectedAtClose, parseExtraWithdrawal } from '../src/domain/shift-close';
+import {
+  expectedAtClose,
+  parseExtraWithdrawal,
+  parseForeignCash,
+  parseOpeningCash,
+  parseReceivedTransfers,
+} from '../src/domain/shift-close';
+
 
 let failures = 0;
 
@@ -694,6 +701,76 @@ check(
   expectedAtClose({ openingCash: 1000, cashSales: 3000, cashIn: 100, cashOut: 200, extraWithdrawal: 0 }),
   3900,
 );
+
+// ---------- Cierre de turno: fondo, divisas y transferencias ----------
+check('Fondo inicial válido', parseOpeningCash('1 000'), { ok: true, amount: 1000 });
+check('Fondo inicial cero', parseOpeningCash('0'), { ok: true, amount: 0 });
+check('Fondo inicial vacío', parseOpeningCash(''), { ok: false, reason: 'empty' });
+check('Fondo inicial con decimales', parseOpeningCash('10,5'), { ok: false, reason: 'invalid' });
+
+check('Dólares: 1 a 970', parseForeignCash('1', '970'), {
+  ok: true,
+  value: { amount: 1, rate: 970, cupValue: 970 },
+});
+check('Dólares: 3 a 400', parseForeignCash('3', '400'), {
+  ok: true,
+  value: { amount: 3, rate: 400, cupValue: 1200 },
+});
+check('Dólares: cantidad vacía con tasa', parseForeignCash('', '970'), {
+  ok: true,
+  value: { amount: 0, rate: 970, cupValue: 0 },
+});
+check('Dólares: todo vacío', parseForeignCash('', ''), {
+  ok: true,
+  value: { amount: 0, rate: 0, cupValue: 0 },
+});
+check('Dólares sin tasa', parseForeignCash('2', ''), { ok: false, field: 'rate', reason: 'missing-rate' });
+check('Dólares con tasa cero', parseForeignCash('2', '0'), { ok: false, field: 'rate', reason: 'missing-rate' });
+check('Dólares con cantidad inválida', parseForeignCash('1,5', '970'), { ok: false, field: 'amount', reason: 'invalid' });
+check('Dólares con tasa inválida', parseForeignCash('1', 'abc'), { ok: false, field: 'rate', reason: 'invalid' });
+
+check(
+  'Tu ejemplo: 3000 vendidos, 1 dólar a 970, se cuentan 2030',
+  expectedAtClose({
+    openingCash: 0,
+    cashSales: 3000,
+    cashIn: 0,
+    cashOut: 0,
+    extraWithdrawal: 0,
+    foreignCup: 970,
+  }),
+  2030,
+);
+check(
+  'Con dólares y euros, fondo y retiro',
+  expectedAtClose({
+    openingCash: 1000,
+    cashSales: 3000,
+    cashIn: 100,
+    cashOut: 200,
+    extraWithdrawal: 300,
+    foreignCup: 970 + 1200,
+  }),
+  1430,
+);
+check(
+  'Un dólar que paga 900 con 70 de vuelto deja 70 menos en la caja',
+  expectedAtClose({
+    openingCash: 500,
+    cashSales: 900,
+    cashIn: 0,
+    cashOut: 0,
+    extraWithdrawal: 0,
+    foreignCup: 970,
+  }),
+  430,
+);
+
+check('Transferencias recibidas vacías', parseReceivedTransfers(''), { ok: true, amount: null });
+check('Transferencias recibidas', parseReceivedTransfers('1 500'), { ok: true, amount: 1500 });
+check('Transferencias con decimales', parseReceivedTransfers('1,5'), { ok: false });
+check('Transferencias cuadran', reconcile(1500, 1500).status, 'balanced');
+check('Transferencias faltan', reconcile(1500, 1400), { status: 'short', difference: -100, amount: 100 });
 
 if (failures > 0) {
   throw new Error(`${failures} comprobaciones fallaron`);
