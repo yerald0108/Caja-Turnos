@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet } from 'react-native';
 import { Badge } from '@/components/ui/Badge';
+import { ProductCountsSection } from '@/features/product-count/components/ProductCountCard';
 import { ShiftSalesSection } from '@/features/sales/components/ShiftSalesSection';
 import { ShiftReportSections } from '@/features/summary/components/ShiftReportSections';
 import { ShiftSummaryCard } from '@/features/summary/components/ShiftSummaryCard';
@@ -12,7 +13,7 @@ import { ShiftCashCard } from './ShiftCashCard';
 type Props = { detail: ShiftDetail };
 
 export function ShiftDetailView({ detail }: Props) {
-  const { shift, summary, movements, closingCounts } = detail;
+  const { shift, summary, movements, closingCounts, productCounts } = detail;
   const closed = shift.status === 'closed';
 
   return (
@@ -21,6 +22,7 @@ export function ShiftDetailView({ detail }: Props) {
 
       <ShiftCashCard shift={shift} summary={summary} />
       <ShiftSummaryCard summary={summary} />
+      <ProductCountsSection counts={productCounts} />
       <ShiftReportSections shiftId={shift.id} />
       <ShiftSalesSection shiftId={shift.id} />
       <CashMovementList movements={movements} />

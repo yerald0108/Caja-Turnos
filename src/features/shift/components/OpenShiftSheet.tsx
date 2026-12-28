@@ -2,13 +2,17 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
+import { notifyDialog } from '@/components/dialog/dialog';
 import { AppSheet, type AppSheetHandle } from '@/components/sheet/AppSheet';
+import { toast } from '@/components/toast/toast';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
 import { hasErrorCode } from '@/domain/errors';
+import type { ProductCountLine } from '@/domain/models/product-count';
 import type { Shift } from '@/domain/models/shift';
 import { isMoneyInput, parseMoneyInput } from '@/domain/money';
+import { ProductCountFlow } from '@/features/product-count/components/ProductCountFlow';
 import {
   openShiftSchema,
   type OpenShiftFormValues,
@@ -18,8 +22,6 @@ import { formatCurrency } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { loadOpeningContext, openShift } from '@/services/shift.service';
 import { spacing } from '@/theme';
-import { toast } from '@/components/toast/toast';
-import { notifyDialog } from '@/components/dialog/dialog';
 
 type Props = {
   sheetRef: RefObject<AppSheetHandle | null>;
@@ -63,6 +65,7 @@ function comparisonLabel(typed: number, previous: number): string {
 
 function OpenShiftForm({ onOpened }: { onOpened: (shift: Shift) => void }) {
   const [previousOpening, setPreviousOpening] = useState<number | null>(null);
+  const [productCount, setProductCount] = useState<readonly ProductCountLine[] | null>(null);
 
   const {
     control,
@@ -93,7 +96,7 @@ function OpenShiftForm({ onOpened }: { onOpened: (shift: Shift) => void }) {
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      const shift = await openShift(parseMoneyInput(values.openingCash) ?? 0);
+      const shift = await openShift(parseMoneyInput(values.openingCash) ?? 0, productCount);
       haptics.success();
       toast.success('Turno abierto', `Caja inicial ${formatCurrency(shift.openingCash)}`);
       onOpened(shift);
@@ -154,6 +157,13 @@ function OpenShiftForm({ onOpened }: { onOpened: (shift: Shift) => void }) {
       {previousOpening !== null && typedAmount !== null ? (
         <Badge label={comparisonLabel(typedAmount, previousOpening)} />
       ) : null}
+
+      <ProductCountFlow
+        kind="opening"
+        shiftId={null}
+        value={productCount}
+        onChange={setProductCount}
+      />
 
       <Button
         label="Abrir turno"

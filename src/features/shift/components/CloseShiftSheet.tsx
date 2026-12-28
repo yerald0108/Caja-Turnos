@@ -12,7 +12,9 @@ import { TextField } from '@/components/ui/TextField';
 import { ValueRow } from '@/components/ui/ValueRow';
 import type { TransferEvidenceEntry } from '@/domain/models/evidence';
 import type { ShiftSummary } from '@/domain/shift-summary';
+import { ProductCountFlow } from '@/features/product-count/components/ProductCountFlow';
 import { useCloseForm } from '@/features/shift/hooks/useCloseForm';
+import { useClosedShiftStore } from '@/features/shift/store/closed-shift.store';
 import { useShiftStore } from '@/features/shift/store/shift.store';
 import { formatCurrency } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
@@ -46,6 +48,7 @@ export function CloseShiftSheet({ sheetRef, shiftId, summary }: Props) {
         if (wasClosed.current) {
           wasClosed.current = false;
           useShiftStore.getState().setShift(null);
+          useClosedShiftStore.getState().show(shiftId);
         }
       }}
     >
@@ -132,23 +135,27 @@ function CloseShiftContent({ shiftId, summary, onClosed }: ContentProps) {
     }
   };
 
+  /** Siempre pide confirmación: cerrar un turno no se puede deshacer. */
   const submit = async () => {
-    if (form.result.status === 'balanced') {
-      await performClose();
-      return;
+    haptics.warning();
+
+    const lines = ['Después de cerrarlo ya no podrás agregar ventas ni cambiar sus datos.'];
+    if (form.result.status === 'short') {
+      lines.push(`La caja no cuadra: faltan ${formatCurrency(form.result.amount)}.`);
+    } else if (form.result.status === 'over') {
+      lines.push(`La caja no cuadra: sobran ${formatCurrency(form.result.amount)}.`);
+    } else if (cash.bills === 0) {
+      lines.push('No contaste billetes: la caja se cerrará con 0 CUP contados.');
+    }
+    if (form.productCount === null) {
+      lines.push('No hiciste el conteo de productos.');
     }
 
-    haptics.warning();
-    const detail =
-      form.result.status === 'short'
-        ? `Faltan ${formatCurrency(form.result.amount)} en la caja.`
-        : `Sobran ${formatCurrency(form.result.amount)} en la caja.`;
-
     const confirmed = await confirmDialog({
-      title: 'La caja no cuadra',
-      message: `${detail} ¿Cerrar el turno de todos modos?`,
-      confirmLabel: 'Cerrar turno',
-      cancelLabel: 'Revisar conteo',
+      title: '¿Cerrar el turno?',
+      message: lines.join('\n\n'),
+      confirmLabel: 'Sí, cerrar turno',
+      cancelLabel: 'Todavía no',
       tone: 'warning',
     });
     if (confirmed) {
@@ -160,7 +167,7 @@ function CloseShiftContent({ shiftId, summary, onClosed }: ContentProps) {
     const confirmed = await confirmDialog({
       title: 'Limpiar campos',
       message:
-        'Se borrarán el conteo de billetes, los retiros, los dólares, los euros y las transferencias recibidas que escribiste. El fondo inicial y las tasas de cambio no cambian.',
+        'Se borrarán el conteo de billetes, el conteo de productos, los retiros, los dólares, los euros y las transferencias recibidas que escribiste. El fondo inicial y las tasas de cambio no cambian.',
       confirmLabel: 'Limpiar',
       tone: 'danger',
     });
@@ -314,6 +321,14 @@ function CloseShiftContent({ shiftId, summary, onClosed }: ContentProps) {
             <TransferEvidenceCarousel entries={transferEntries} />
           </View>
         ) : null}
+
+        <ProductCountFlow
+          key={form.clearVersion}
+          kind="closing"
+          shiftId={shiftId}
+          value={form.productCount}
+          onChange={form.setProductCount}
+        />
 
         <View style={styles.section}>
           <View style={styles.header}>

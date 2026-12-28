@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { emptyCounts } from '@/domain/cash-count';
 import { reconcile, type Reconciliation } from '@/domain/cash-reconciliation';
+import type { ProductCountLine } from '@/domain/models/product-count';
 import {
   expectedAtClose,
   parseExtraWithdrawal,
@@ -22,6 +23,9 @@ export function useCloseForm(summary: ShiftSummary) {
   const [eurText, setEurText] = useState('');
   const [eurRateText, setEurRateText] = useState('');
   const [transfersText, setTransfersText] = useState('');
+  const [productCount, setProductCount] = useState<readonly ProductCountLine[] | null>(null);
+  /** Cambia al limpiar, para que el conteo de productos en curso también se reinicie. */
+  const [clearVersion, setClearVersion] = useState(0);
 
   // La tasa se rellena con la del último cierre, salvo que ya la hayas escrito.
   useEffect(() => {
@@ -75,6 +79,7 @@ export function useCloseForm(summary: ShiftSummary) {
 
   const hasInput =
     cash.bills > 0 ||
+    productCount !== null ||
     [extraText, usdText, eurText, transfersText].some((text) => text.trim() !== '');
 
   const closeInput: CloseShiftInput | null =
@@ -86,6 +91,7 @@ export function useCloseForm(summary: ShiftSummary) {
           usd: { amount: usd.value.amount, rate: usd.value.rate },
           eur: { amount: eur.value.amount, rate: eur.value.rate },
           countedTransfers: transfers.amount,
+          productCount,
         }
       : null;
 
@@ -96,6 +102,8 @@ export function useCloseForm(summary: ShiftSummary) {
     setUsdText('');
     setEurText('');
     setTransfersText('');
+    setProductCount(null);
+    setClearVersion((version) => version + 1);
   };
 
   return {
@@ -130,6 +138,9 @@ export function useCloseForm(summary: ShiftSummary) {
     result,
     hasInput,
     closeInput,
+    productCount,
+    setProductCount,
+    clearVersion,
     clear,
   };
 }

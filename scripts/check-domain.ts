@@ -64,6 +64,18 @@ import {
   parseOpeningCash,
   parseReceivedTransfers,
 } from '../src/domain/shift-close';
+import type { ProductCountLine } from '../src/domain/models/product-count';
+import {
+  buildCountLines,
+  countStatus,
+  includeInCount,
+  parseCounted,
+  sortCountLines,
+  stepCountText,
+  summarizeCount,
+  textsFromLines,
+  type CountCandidate,
+} from '../src/domain/product-count';
 
 
 let failures = 0;
@@ -771,6 +783,72 @@ check('Transferencias recibidas', parseReceivedTransfers('1 500'), { ok: true, a
 check('Transferencias con decimales', parseReceivedTransfers('1,5'), { ok: false });
 check('Transferencias cuadran', reconcile(1500, 1500).status, 'balanced');
 check('Transferencias faltan', reconcile(1500, 1400), { status: 'short', difference: -100, amount: 100 });
+
+// ---------- Conteo de productos ----------
+check('Con stock entra al conteo', includeInCount({ expectedMilli: 5000, startMilli: 5000, soldMilli: 0 }), true);
+check('Sin stock pero tenía al empezar (se agotó)', includeInCount({ expectedMilli: 0, startMilli: 3000, soldMilli: 3000 }), true);
+check('Sin stock, vendió durante el turno', includeInCount({ expectedMilli: 0, startMilli: 0, soldMilli: 4000 }), true);
+check('Sin stock y sin movimiento no entra', includeInCount({ expectedMilli: 0, startMilli: 0, soldMilli: 0 }), false);
+
+check('Conteo: cuadra', countStatus(10000, 10000), 'exact');
+check('Conteo: falta', countStatus(10000, 8000), 'short');
+check('Conteo: sobra', countStatus(10000, 12000), 'over');
+check('Conteo: sin contar', countStatus(10000, null), 'uncounted');
+
+check('Escrito vacío', parseCounted(''), { kind: 'empty' });
+check('Escrito con solo espacios', parseCounted('   '), { kind: 'empty' });
+check('Escrito entero', parseCounted('8'), { kind: 'value', milli: 8000 });
+check('Escrito con decimal', parseCounted('1,5'), { kind: 'value', milli: 1500 });
+check('Escrito con 4 decimales', parseCounted('1,2345'), { kind: 'invalid' });
+check('Escrito con letras', parseCounted('abc'), { kind: 'invalid' });
+
+check('Más desde vacío empieza en 1', stepCountText('', 1000), '1');
+check('Más suma una unidad', stepCountText('5', 1000), '6');
+check('Menos resta una unidad con decimales', stepCountText('1,5', -1000), '0,5');
+check('Menos nunca baja de cero', stepCountText('0', -1000), '0');
+check('Menos desde vacío queda en cero', stepCountText('', -1000), '0');
+check('Más sobre un texto inválido parte de cero', stepCountText('abc', 1000), '1');
+
+const countCandidates: CountCandidate[] = [
+  { productId: 'a', name: 'Aceite', baseUnit: 'onzas', startMilli: 160000, soldMilli: 19000, otherMilli: 0, expectedMilli: 141000 },
+  { productId: 'b', name: 'Jabón', baseUnit: 'unidades', startMilli: 10000, soldMilli: 4000, otherMilli: -1000, expectedMilli: 5000 },
+];
+const builtLines = buildCountLines(countCandidates, { a: '141', b: '' });
+check('Línea contada', builtLines[0]?.countedMilli, 141000);
+check('Línea sin contar', builtLines[1]?.countedMilli, null);
+check('La línea conserva lo vendido y lo esperado', [builtLines[1]?.soldMilli, builtLines[1]?.expectedMilli], [4000, 5000]);
+check('Ida y vuelta de los textos', textsFromLines(builtLines), { a: '141' });
+
+const mkLine = (productId: string, expectedMilli: number, countedMilli: number | null): ProductCountLine => ({
+  productId,
+  productName: productId,
+  baseUnit: 'unidades',
+  startMilli: expectedMilli,
+  soldMilli: 0,
+  otherMilli: 0,
+  expectedMilli,
+  countedMilli,
+});
+const mixedLines = [
+  mkLine('exacto', 5000, 5000),
+  mkLine('sobra', 5000, 6000),
+  mkLine('sin-contar', 5000, null),
+  mkLine('falta', 5000, 3000),
+];
+check('Resumen del conteo', summarizeCount(mixedLines), {
+  total: 4,
+  counted: 3,
+  exact: 1,
+  short: 1,
+  over: 1,
+  uncounted: 1,
+});
+check(
+  'Primero los que faltan, luego sobran, sin contar y los que cuadran',
+  sortCountLines(mixedLines).map((line) => line.productId),
+  ['falta', 'sobra', 'sin-contar', 'exacto'],
+);
+check('Resumen de un conteo vacío', summarizeCount([]).total, 0);
 
 if (failures > 0) {
   throw new Error(`${failures} comprobaciones fallaron`);

@@ -13,7 +13,9 @@ import type {
   CashMovementCategory,
   CashMovementDirection,
 } from '@/domain/models/cash-movement';
+import type { ProductCountLine, ShiftProductCounts } from '@/domain/models/product-count';
 import type { Shift } from '@/domain/models/shift';
+import { expectedAtClose } from '@/domain/shift-close';
 import { buildShiftSummary, type ShiftSummary } from '@/domain/shift-summary';
 import { nowMs } from '@/lib/date';
 import { newId } from '@/lib/id';
@@ -28,10 +30,10 @@ import {
   listCashCounts,
   listClosedShifts,
   replaceCashCounts,
-  setOpeningCash
+  setOpeningCash,
 } from '@/repositories/shift.repository';
 import { listWastesForShift } from '@/repositories/stock-movement.repository';
-import { expectedAtClose } from '@/domain/shift-close';
+import { loadShiftProductCounts, persistProductCount } from '@/services/product-count.service';
 
 const HISTORY_LIMIT = 60;
 
@@ -49,6 +51,8 @@ export type ShiftSnapshot = {
 export type ShiftDetail = ShiftSnapshot & {
   /** Billetes contados al cerrar el turno. Vacío si el turno sigue abierto. */
   closingCounts: CountRow[];
+  /** Conteos de productos hechos al empezar y al cerrar el turno. */
+  productCounts: ShiftProductCounts;
 };
 
 export type ShiftHistoryEntry = {
@@ -69,6 +73,12 @@ export type CloseShiftResult = {
   reconciliation: Reconciliation;
 };
 
+export type CloseDefaults = {
+  /** Tasa del dólar con la que se cerró el último turno. 0 si nunca se anotó. */
+  usdRate: number;
+  eurRate: number;
+};
+
 export async function getCurrentShift(): Promise<Shift | null> {
   const db = await getDb();
   return getOpenShift(db);
@@ -80,8 +90,14 @@ export async function loadOpeningContext(): Promise<OpeningContext> {
   return { previousOpeningCash: last?.openingCash ?? null };
 }
 
-/** Abre un turno con el dinero que hay en caja, en CUP enteros. */
-export async function openShift(openingCash: number): Promise<Shift> {
+/**
+ * Abre un turno con el dinero que hay en caja, en CUP enteros.
+ * Si se hizo un conteo de productos antes de abrir, se guarda junto con el turno.
+ */
+export async function openShift(
+  openingCash: number,
+  productCount: readonly ProductCountLine[] | null = null,
+): Promise<Shift> {
   if (!Number.isSafeInteger(openingCash) || openingCash < 0) {
     throw new RangeError('El dinero en caja debe ser un monto entero, mayor o igual a cero');
   }
@@ -100,6 +116,10 @@ export async function openShift(openingCash: number): Promise<Shift> {
       openingCash,
       previousClosingCash: last?.countedCash ?? null,
     });
+
+    if (productCount) {
+      await persistProductCount(tx, id, 'opening', productCount);
+    }
 
     const shift = await getShiftById(tx, id);
     if (!shift) {
@@ -152,7 +172,7 @@ export async function loadShiftHistory(): Promise<ShiftHistoryEntry[]> {
   return entries;
 }
 
-/** Todo lo de un turno, incluido el conteo de billetes del cierre si ya está cerrado. */
+/** Todo lo de un turno: resumen, billetes del cierre y conteos de productos. */
 export async function loadShiftDetail(shiftId: string): Promise<ShiftDetail | null> {
   const db = await getDb();
   const snapshot = await readSnapshot(db, shiftId);
@@ -160,7 +180,8 @@ export async function loadShiftDetail(shiftId: string): Promise<ShiftDetail | nu
     return null;
   }
   const rows = await listCashCounts(db, shiftId, 'closing');
-  return { ...snapshot, closingCounts: toCountRows(fromCountRows(rows)) };
+  const productCounts = await loadShiftProductCounts(shiftId);
+  return { ...snapshot, closingCounts: toCountRows(fromCountRows(rows)), productCounts };
 }
 
 /** El último turno cerrado con su resumen. Es la base para comparar con el turno actual. */
@@ -198,6 +219,13 @@ export async function addCashMovement(
   });
 }
 
+/** Valores con los que se rellena el cierre para no escribir la tasa de cero cada día. */
+export async function loadCloseDefaults(): Promise<CloseDefaults> {
+  const db = await getDb();
+  const last = await getLastClosedShift(db);
+  return { usdRate: last?.usdRate ?? 0, eurRate: last?.eurRate ?? 0 };
+}
+
 export type CloseShiftInput = {
   counts: CashCounts;
   /** Fondo inicial corregido al cerrar. Si es igual al del turno, no cambia nada. */
@@ -208,6 +236,8 @@ export type CloseShiftInput = {
   eur: { amount: number; rate: number };
   /** Transferencias recibidas según el usuario. Null si no las anotó. */
   countedTransfers: number | null;
+  /** Conteo de productos hecho al cerrar. Null si no se contó. */
+  productCount: readonly ProductCountLine[] | null;
   note?: string | null;
 };
 
@@ -215,19 +245,6 @@ function assertWholeMoney(value: number, name: string): void {
   if (!Number.isSafeInteger(value) || value < 0) {
     throw new RangeError(`${name} debe ser un monto entero, mayor o igual a cero`);
   }
-}
-
-export type CloseDefaults = {
-  /** Tasa del dólar con la que se cerró el último turno. 0 si nunca se anotó. */
-  usdRate: number;
-  eurRate: number;
-};
-
-/** Valores con los que se rellena el cierre para no escribir la tasa de cero cada día. */
-export async function loadCloseDefaults(): Promise<CloseDefaults> {
-  const db = await getDb();
-  const last = await getLastClosedShift(db);
-  return { usdRate: last?.usdRate ?? 0, eurRate: last?.eurRate ?? 0 };
 }
 
 /** El cierre usa el contador de billetes: se guarda el conteo y se compara con lo esperado. */
@@ -244,7 +261,10 @@ export async function closeShift(
   if (input.countedTransfers !== null) {
     assertWholeMoney(input.countedTransfers, 'Las transferencias recibidas');
   }
-  if ((input.usd.amount > 0 && input.usd.rate === 0) || (input.eur.amount > 0 && input.eur.rate === 0)) {
+  if (
+    (input.usd.amount > 0 && input.usd.rate === 0) ||
+    (input.eur.amount > 0 && input.eur.rate === 0)
+  ) {
     throw new RangeError('Falta la tasa de cambio de los dólares o euros');
   }
 
@@ -308,6 +328,10 @@ export async function closeShift(
       countedTransfers: input.countedTransfers,
     });
     await replaceCashCounts(tx, shiftId, 'closing', toCountRows(input.counts));
+
+    if (input.productCount) {
+      await persistProductCount(tx, shiftId, 'closing', input.productCount);
+    }
 
     return { expectedCash, countedCash, reconciliation };
   });
