@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { toastDurationMs, type ToastKind } from '@/lib/toast-duration';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme, type ColorKey } from '@/theme';
 import type { ToastData } from './toast.store';
 
 type Props = {
@@ -11,17 +11,43 @@ type Props = {
   onClose: (id: number) => void;
 };
 
-const LOOK: Record<ToastKind, { icon: LucideIcon; color: string; background: string }> = {
-  success: { icon: CircleCheck, color: colors.success, background: colors.successSoft },
-  error: { icon: CircleX, color: colors.danger, background: colors.dangerSoft },
-  warning: { icon: TriangleAlert, color: colors.warning, background: colors.warningSoft },
-  info: { icon: Info, color: colors.textSecondary, background: colors.surfaceMuted },
+const LOOK: Record<ToastKind, { icon: LucideIcon; color: ColorKey; background: ColorKey }> = {
+  success: { icon: CircleCheck, color: 'success', background: 'successSoft' },
+  error: { icon: CircleX, color: 'danger', background: 'dangerSoft' },
+  warning: { icon: TriangleAlert, color: 'warning', background: 'warningSoft' },
+  info: { icon: Info, color: 'textSecondary', background: 'surfaceMuted' },
 };
 
 /** Posición fuera de la pantalla, arriba. */
 const HIDDEN_OFFSET = -240;
 
+const useStyles = makeStyles(({ colors, shadows }) => ({
+  wrap: { width: '100%', maxWidth: 480 },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    ...shadows.floating,
+  },
+  iconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  texts: { flex: 1, gap: spacing.xs },
+}));
+
 export function ToastCard({ toast, onClose }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { id, kind, title, message } = toast;
   const [translateY] = useState(() => new Animated.Value(HIDDEN_OFFSET));
   const look = LOOK[kind];
@@ -81,8 +107,8 @@ export function ToastCard({ toast, onClose }: Props) {
       {...panResponder.panHandlers}
     >
       <Pressable accessibilityLabel={`${title}. Toca para cerrar`} onPress={hide} style={styles.card}>
-        <View style={[styles.iconWrap, { backgroundColor: look.background }]}>
-          <Icon size={22} color={look.color} strokeWidth={2} />
+        <View style={[styles.iconWrap, { backgroundColor: colors[look.background] }]}>
+          <Icon size={22} color={colors[look.color]} strokeWidth={2} />
         </View>
         <View style={styles.texts}>
           <AppText variant="bodyStrong" numberOfLines={2}>
@@ -98,27 +124,3 @@ export function ToastCard({ toast, onClose }: Props) {
     </Animated.View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { width: '100%', maxWidth: 480 },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    ...shadows.floating,
-  },
-  iconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  texts: { flex: 1, gap: spacing.xs },
-});

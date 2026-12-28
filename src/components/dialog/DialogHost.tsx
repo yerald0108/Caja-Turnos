@@ -4,14 +4,44 @@ import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-nati
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { haptics } from '@/lib/haptics';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme, type ColorKey } from '@/theme';
 import { useDialogStore, type DialogRequest, type DialogTone } from './dialog.store';
 
-const LOOK: Record<DialogTone, { icon: LucideIcon; color: string; background: string }> = {
-  default: { icon: CircleHelp, color: colors.primary, background: colors.surfaceMuted },
-  danger: { icon: Trash2, color: colors.danger, background: colors.dangerSoft },
-  warning: { icon: TriangleAlert, color: colors.warning, background: colors.warningSoft },
+const LOOK: Record<DialogTone, { icon: LucideIcon; color: ColorKey; background: ColorKey }> = {
+  default: { icon: CircleHelp, color: 'primary', background: 'surfaceMuted' },
+  danger: { icon: Trash2, color: 'danger', background: 'dangerSoft' },
+  warning: { icon: TriangleAlert, color: 'warning', background: 'warningSoft' },
 };
+
+const useStyles = makeStyles(({ colors, shadows }) => ({
+  backdrop: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xl,
+    backgroundColor: colors.overlay,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 420,
+    alignItems: 'center',
+    gap: spacing.xl,
+    padding: spacing.xxl,
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    ...shadows.floating,
+  },
+  iconWrap: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  texts: { alignSelf: 'stretch', gap: spacing.sm },
+  center: { textAlign: 'center' },
+  actions: { alignSelf: 'stretch', gap: spacing.sm },
+}));
 
 /** Capa que muestra los diálogos. Va una sola vez, al final de los proveedores de la app. */
 export function DialogHost() {
@@ -31,6 +61,8 @@ type ViewProps = {
 };
 
 function DialogView({ request, onAnswer }: ViewProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [progress] = useState(() => new Animated.Value(0));
   const answered = useRef(false);
   const look = LOOK[request.tone];
@@ -76,8 +108,8 @@ function DialogView({ request, onAnswer }: ViewProps) {
           accessibilityViewIsModal
           style={[styles.card, { opacity: progress, transform: [{ scale }] }]}
         >
-          <View style={[styles.iconWrap, { backgroundColor: look.background }]}>
-            <Icon size={28} color={look.color} strokeWidth={1.75} />
+          <View style={[styles.iconWrap, { backgroundColor: colors[look.background] }]}>
+            <Icon size={28} color={colors[look.color]} strokeWidth={1.75} />
           </View>
 
           <View style={styles.texts}>
@@ -106,33 +138,3 @@ function DialogView({ request, onAnswer }: ViewProps) {
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-    backgroundColor: colors.overlay,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 420,
-    alignItems: 'center',
-    gap: spacing.xl,
-    padding: spacing.xxl,
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    ...shadows.floating,
-  },
-  iconWrap: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  texts: { alignSelf: 'stretch', gap: spacing.sm },
-  center: { textAlign: 'center' },
-  actions: { alignSelf: 'stretch', gap: spacing.sm },
-});

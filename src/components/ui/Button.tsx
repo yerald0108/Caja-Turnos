@@ -7,7 +7,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { haptics } from '@/lib/haptics';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useTheme, type ColorKey } from '@/theme';
 import { AppText } from './AppText';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -27,12 +27,15 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-const palette = {
-  primary: { bg: colors.primary, pressed: colors.primaryPressed, fg: colors.onPrimary },
-  secondary: { bg: colors.surfaceMuted, pressed: colors.border, fg: colors.text },
-  ghost: { bg: 'transparent', pressed: colors.surfaceMuted, fg: colors.text },
-  danger: { bg: colors.danger, pressed: colors.dangerPressed, fg: colors.onPrimary },
-} as const;
+const VARIANTS = {
+  primary: { background: 'primary', pressed: 'primaryPressed', foreground: 'onPrimary' },
+  secondary: { background: 'surfaceMuted', pressed: 'border', foreground: 'text' },
+  ghost: { background: null, pressed: 'surfaceMuted', foreground: 'text' },
+  danger: { background: 'danger', pressed: 'dangerPressed', foreground: 'onPrimary' },
+} as const satisfies Record<
+  Variant,
+  { background: ColorKey | null; pressed: ColorKey; foreground: ColorKey }
+>;
 
 export function Button({
   label,
@@ -47,7 +50,10 @@ export function Button({
   style,
   accessibilityLabel,
 }: Props) {
-  const colorSet = palette[variant];
+  const { colors } = useTheme();
+  const look = VARIANTS[variant];
+  const foreground = colors[look.foreground];
+  const background = look.background === null ? 'transparent' : colors[look.background];
   const inactive = disabled || loading;
 
   return (
@@ -64,22 +70,20 @@ export function Button({
         styles.base,
         size === 'lg' ? styles.lg : styles.md,
         fullWidth ? styles.fullWidth : styles.auto,
-        { backgroundColor: pressed ? colorSet.pressed : colorSet.bg },
+        { backgroundColor: pressed ? colors[look.pressed] : background },
         inactive && styles.inactive,
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={colorSet.fg} />
+        <ActivityIndicator color={foreground} />
       ) : (
         <>
-          {Icon ? <Icon size={20} color={colorSet.fg} strokeWidth={2} /> : null}
-          <AppText variant="bodyStrong" style={{ color: colorSet.fg }}>
+          {Icon ? <Icon size={20} color={foreground} strokeWidth={2} /> : null}
+          <AppText variant="bodyStrong" style={{ color: foreground }}>
             {label}
           </AppText>
-          {TrailingIcon ? (
-            <TrailingIcon size={20} color={colorSet.fg} strokeWidth={2} />
-          ) : null}
+          {TrailingIcon ? <TrailingIcon size={20} color={foreground} strokeWidth={2} /> : null}
         </>
       )}
     </Pressable>

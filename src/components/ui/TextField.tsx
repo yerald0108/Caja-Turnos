@@ -1,9 +1,9 @@
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { X, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 import { haptics } from '@/lib/haptics';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles, radius, spacing, typography, useTheme } from '@/theme';
 import { AppText } from './AppText';
 
 type Props = TextInputProps & {
@@ -18,6 +18,34 @@ type Props = TextInputProps & {
   onClear?: () => void;
 };
 
+const useStyles = makeStyles(({ colors }) => ({
+  wrapper: { gap: spacing.sm },
+  field: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 56,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderRadius: radius.md,
+  },
+  input: {
+    flex: 1,
+    ...typography.body,
+    color: colors.text,
+    paddingVertical: spacing.md,
+  },
+  clear: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+}));
+
 export function TextField({
   label,
   error,
@@ -31,6 +59,8 @@ export function TextField({
   style,
   ...rest
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [focused, setFocused] = useState(false);
   const Input = (inSheet ? BottomSheetTextInput : TextInput) as typeof TextInput;
   const borderColor = error ? colors.danger : focused ? colors.primary : colors.border;
@@ -93,31 +123,3 @@ export function TextField({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrapper: { gap: spacing.sm },
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: 56,
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderRadius: radius.md,
-  },
-  input: {
-    flex: 1,
-    ...typography.body,
-    color: colors.text,
-    paddingVertical: spacing.md,
-  },
-  clear: {
-    width: 24,
-    height: 24,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

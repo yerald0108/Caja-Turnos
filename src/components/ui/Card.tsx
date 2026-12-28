@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { makeStyles, radius, spacing } from '@/theme';
 
 type Props = {
   children: ReactNode;
@@ -10,7 +10,18 @@ type Props = {
   accessibilityLabel?: string;
 };
 
+const useStyles = makeStyles(({ colors, shadows }) => ({
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    ...shadows.soft,
+  },
+  padded: { padding: spacing.lg },
+  pressed: { opacity: 0.85 },
+}));
+
 export function Card({ children, onPress, padded = true, style, accessibilityLabel }: Props) {
+  const styles = useStyles();
   const base = [styles.card, padded && styles.padded, style];
 
   if (onPress) {
@@ -28,13 +39,3 @@ export function Card({ children, onPress, padded = true, style, accessibilityLab
 
   return <View style={base}>{children}</View>;
 }
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    ...shadows.soft,
-  },
-  padded: { padding: spacing.lg },
-  pressed: { opacity: 0.85 },
-});

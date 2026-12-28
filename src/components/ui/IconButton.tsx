@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet } from 'react-native';
 import { haptics } from '@/lib/haptics';
-import { colors, radius } from '@/theme';
+import { radius, useTheme } from '@/theme';
 
 type Variant = 'soft' | 'solid' | 'plain';
 
@@ -22,6 +22,7 @@ export function IconButton({
   size = 44,
   disabled = false,
 }: Props) {
+  const { colors } = useTheme();
   const iconColor = variant === 'solid' ? colors.onPrimary : colors.text;
 
   return (

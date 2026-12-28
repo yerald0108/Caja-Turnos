@@ -92,3 +92,6 @@ const dark: Palette = {
 };
 
 export const palettes = { light, dark } as const;
+
+/** Nombre de cualquier color de la paleta (sin la lista de colores de los gráficos). */
+export type ColorKey = Exclude<keyof Palette, 'chartPalette'>;

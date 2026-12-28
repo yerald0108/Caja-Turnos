@@ -1,7 +1,5 @@
 import { Moon, Smartphone, Sun, type LucideIcon } from 'lucide-react-native';
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { confirmDialog, notifyDialog } from '@/components/dialog/dialog';
 import { AppText } from '@/components/ui/AppText';
 import { Card } from '@/components/ui/Card';
 import {
@@ -10,11 +8,8 @@ import {
   THEME_MODE_LABELS,
   type ThemeMode,
 } from '@/domain/appearance';
-import { useCartStore } from '@/features/sales/store/cart.store';
 import { haptics } from '@/lib/haptics';
-import { restartApp } from '@/lib/restart';
-import { colors, radius, spacing } from '@/theme';
-import { persistThemeMode, themeMode } from '@/theme/appearance';
+import { radius, spacing, useTheme, useThemeMode } from '@/theme';
 import { palettes, type Palette } from '@/theme/palettes';
 
 const ICONS: Record<ThemeMode, LucideIcon> = {
@@ -24,48 +19,14 @@ const ICONS: Record<ThemeMode, LucideIcon> = {
 };
 
 export function ThemeSettings() {
-  const [pending, setPending] = useState<ThemeMode | null>(null);
-  const active = pending ?? themeMode;
-
-  const select = async (mode: ThemeMode) => {
-    if (mode === themeMode || pending !== null) {
-      return;
-    }
-
-    const confirmed = await confirmDialog({
-      title: 'Cambiar el tema',
-      message:
-        'La app se reiniciará un momento para aplicar el tema. Si tienes una venta en curso, se guardará como pausada para que no la pierdas.',
-      confirmLabel: 'Cambiar tema',
-    });
-    if (!confirmed) {
-      return;
-    }
-
-    setPending(mode);
-    try {
-      await useCartStore.getState().pauseCurrent();
-      persistThemeMode(mode);
-      haptics.success();
-      // Un instante para que el sistema aplique el cambio antes de reiniciar.
-      await new Promise<void>((resolve) => setTimeout(resolve, 300));
-      await restartApp('Cambio de tema');
-    } catch (error: unknown) {
-      setPending(null);
-      haptics.error();
-      void notifyDialog({
-        title: 'No se pudo cambiar el tema',
-        message: error instanceof Error ? error.message : 'Intenta de nuevo.',
-        tone: 'danger',
-      });
-    }
-  };
+  const { colors } = useTheme();
+  const { mode: active, setMode } = useThemeMode();
 
   return (
     <Card style={styles.card}>
       <View style={styles.texts}>
         <AppText variant="heading">Apariencia</AppText>
-        <AppText tone="secondary">Elige cómo quieres ver la app.</AppText>
+        <AppText tone="secondary">Elige cómo quieres ver la app. El cambio es inmediato.</AppText>
       </View>
 
       <View style={styles.row}>
@@ -79,9 +40,11 @@ export function ThemeSettings() {
               accessibilityRole="radio"
               accessibilityLabel={THEME_MODE_LABELS[mode]}
               accessibilityState={{ selected }}
-              disabled={pending !== null}
               onPress={() => {
-                void select(mode);
+                if (!selected) {
+                  haptics.tap();
+                  setMode(mode);
+                }
               }}
               style={[
                 styles.tile,

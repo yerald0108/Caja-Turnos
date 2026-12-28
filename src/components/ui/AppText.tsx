@@ -1,16 +1,16 @@
 import { Text, type TextProps } from 'react-native';
-import { colors, typography, type TypographyVariant } from '@/theme';
+import { typography, useTheme, type Palette, type TypographyVariant } from '@/theme';
 
-const tones = {
-  default: colors.text,
-  secondary: colors.textSecondary,
-  muted: colors.textMuted,
-  inverse: colors.onPrimary,
-  success: colors.success,
-  danger: colors.danger,
-} as const;
+export type TextTone = 'default' | 'secondary' | 'muted' | 'inverse' | 'success' | 'danger';
 
-export type TextTone = keyof typeof tones;
+const TONE_COLOR = {
+  default: 'text',
+  secondary: 'textSecondary',
+  muted: 'textMuted',
+  inverse: 'onPrimary',
+  success: 'success',
+  danger: 'danger',
+} as const satisfies Record<TextTone, keyof Palette>;
 
 type Props = TextProps & {
   variant?: TypographyVariant;
@@ -18,10 +18,12 @@ type Props = TextProps & {
 };
 
 export function AppText({ variant = 'body', tone = 'default', style, ...rest }: Props) {
+  const { colors } = useTheme();
+
   return (
     <Text
       maxFontSizeMultiplier={1.3}
-      style={[typography[variant], { color: tones[tone] }, style]}
+      style={[typography[variant], { color: colors[TONE_COLOR[tone]] }, style]}
       {...rest}
     />
   );

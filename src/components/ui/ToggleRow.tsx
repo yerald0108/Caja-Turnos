@@ -1,5 +1,5 @@
 import { StyleSheet, Switch, View } from 'react-native';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import { AppText } from './AppText';
 
 type Props = {
@@ -10,6 +10,8 @@ type Props = {
 };
 
 export function ToggleRow({ label, description, value, onValueChange }: Props) {
+  const { colors } = useTheme();
+
   return (
     <View style={styles.row}>
       <View style={styles.texts}>

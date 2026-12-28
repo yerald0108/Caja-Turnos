@@ -1,10 +1,11 @@
 import { StyleSheet, View } from 'react-native';
-import { colors } from '@/theme';
+import { makeStyles } from '@/theme';
+
+const useStyles = makeStyles(({ colors }) => ({
+  line: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+}));
 
 export function Divider() {
+  const styles = useStyles();
   return <View style={styles.line} />;
 }
-
-const styles = StyleSheet.create({
-  line: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-});

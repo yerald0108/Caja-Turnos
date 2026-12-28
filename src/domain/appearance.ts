@@ -13,7 +13,7 @@ export const THEME_MODE_LABELS: Record<ThemeMode, string> = {
 };
 
 export const THEME_MODE_DESCRIPTIONS: Record<ThemeMode, string> = {
-  system: 'Usa el mismo tema que tu teléfono cada vez que abres la app.',
+  system: 'Usa el mismo tema que tu teléfono y cambia con él.',
   light: 'Fondo blanco suave, ideal para lugares con mucha luz.',
   dark: 'Fondo oscuro, más cómodo con poca luz y que cansa menos la vista.',
 };

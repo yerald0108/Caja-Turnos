@@ -1,23 +1,25 @@
 import { StyleSheet, View } from 'react-native';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useTheme, type ColorKey } from '@/theme';
 import { AppText, type TextTone } from './AppText';
 
 type Tone = 'neutral' | 'success' | 'danger' | 'warning';
 
-const tones: Record<Tone, { bg: string; text: TextTone }> = {
-  neutral: { bg: colors.surfaceMuted, text: 'secondary' },
-  success: { bg: colors.successSoft, text: 'success' },
-  danger: { bg: colors.dangerSoft, text: 'danger' },
-  warning: { bg: colors.warningSoft, text: 'default' },
+const TONES: Record<Tone, { background: ColorKey; text: TextTone }> = {
+  neutral: { background: 'surfaceMuted', text: 'secondary' },
+  success: { background: 'successSoft', text: 'success' },
+  danger: { background: 'dangerSoft', text: 'danger' },
+  warning: { background: 'warningSoft', text: 'default' },
 };
 
 type Props = { label: string; tone?: Tone };
 
 export function Badge({ label, tone = 'neutral' }: Props) {
-  const set = tones[tone];
+  const { colors } = useTheme();
+  const look = TONES[tone];
+
   return (
-    <View style={[styles.base, { backgroundColor: set.bg }]}>
-      <AppText variant="caption" tone={set.text} style={styles.text}>
+    <View style={[styles.base, { backgroundColor: colors[look.background] }]}>
+      <AppText variant="caption" tone={look.text} style={styles.text}>
         {label}
       </AppText>
     </View>

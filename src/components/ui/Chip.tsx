@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable } from 'react-native';
 import { haptics } from '@/lib/haptics';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
 import { AppText } from './AppText';
 
 type Props = {
@@ -9,7 +9,22 @@ type Props = {
   onPress: () => void;
 };
 
+const useStyles = makeStyles(({ colors }) => ({
+  base: {
+    height: 42,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  idle: { backgroundColor: colors.surfaceMuted },
+  selected: { backgroundColor: colors.primary },
+  pressed: { opacity: 0.8 },
+}));
+
 export function Chip({ label, selected = false, onPress }: Props) {
+  const styles = useStyles();
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -30,16 +45,3 @@ export function Chip({ label, selected = false, onPress }: Props) {
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  base: {
-    height: 42,
-    paddingHorizontal: spacing.xl,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  idle: { backgroundColor: colors.surfaceMuted },
-  selected: { backgroundColor: colors.primary },
-  pressed: { opacity: 0.8 },
-});

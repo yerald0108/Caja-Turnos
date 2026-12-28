@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
-import { colors, radius, spacing } from '@/theme';
+import { View } from 'react-native';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import { AppText } from './AppText';
 import { Button } from './Button';
 
@@ -12,7 +12,31 @@ type Props = {
   onAction?: () => void;
 };
 
+const useStyles = makeStyles(({ colors }) => ({
+  container: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+    padding: spacing.xxxl,
+  },
+  iconWrap: {
+    width: 76,
+    height: 76,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
+  center: { textAlign: 'center' },
+  action: { marginTop: spacing.md },
+}));
+
 export function EmptyState({ icon: Icon, title, description, actionLabel, onAction }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
   return (
     <View style={styles.container}>
       <View style={styles.iconWrap}>
@@ -34,24 +58,3 @@ export function EmptyState({ icon: Icon, title, description, actionLabel, onActi
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.md,
-    padding: spacing.xxxl,
-  },
-  iconWrap: {
-    width: 76,
-    height: 76,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-  },
-  center: { textAlign: 'center' },
-  action: { marginTop: spacing.md },
-});

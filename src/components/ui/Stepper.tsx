@@ -1,7 +1,7 @@
 import { Minus, Plus } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { haptics } from '@/lib/haptics';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import { AppText } from './AppText';
 
 type Props = {
@@ -12,9 +12,30 @@ type Props = {
   step?: number;
 };
 
+const useStyles = makeStyles(({ colors }) => ({
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.xs,
+  },
+  button: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  value: { minWidth: 40, textAlign: 'center' },
+  disabled: { opacity: 0.35 },
+}));
+
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
 export function Stepper({ value, onChange, min = 0, max = Number.POSITIVE_INFINITY, step = 1 }: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const canDecrease = value > min;
   const canIncrease = value < max;
 
@@ -56,22 +77,3 @@ export function Stepper({ value, onChange, min = 0, max = Number.POSITIVE_INFINI
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.xs,
-  },
-  button: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  value: { minWidth: 40, textAlign: 'center' },
-  disabled: { opacity: 0.35 },
-});

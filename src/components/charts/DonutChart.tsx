@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 import { AppText } from '@/components/ui/AppText';
 import { percentShares } from '@/domain/statistics';
-import { colors, spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
 export type DonutSegment = { label: string; value: number; color: string };
 
@@ -19,6 +19,7 @@ const RADIUS = (SIZE - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export function DonutChart({ segments, centerLabel, centerValue, formatValue }: Props) {
+  const { colors } = useTheme();
   const visible = segments.filter((segment) => segment.value > 0);
   const total = visible.reduce((sum, segment) => sum + segment.value, 0);
   if (total <= 0) {

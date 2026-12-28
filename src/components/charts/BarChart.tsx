@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { G, Line, Rect, Text as SvgText } from 'react-native-svg';
 import { niceCeiling } from '@/domain/chart';
-import { colors, fonts } from '@/theme';
+import { fonts, useTheme } from '@/theme';
 
 export type BarDatum = { label: string; value: number; highlight?: boolean };
 
@@ -26,6 +26,7 @@ export function BarChart({
   labelEvery = 1,
   showValues = false,
 }: Props) {
+  const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const max = niceCeiling(Math.max(0, ...data.map((datum) => datum.value)));
   const plotHeight = height - TOP - LABEL_HEIGHT;

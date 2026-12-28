@@ -1,7 +1,8 @@
-import { colorScheme } from './appearance';
-import { palettes, type Palette } from './palettes';
+import { themes } from './theme';
+import { initialScheme } from './theme-store';
 
-export type { Palette } from './palettes';
-
-/** Los colores del tema activo en esta sesión. */
-export const colors: Palette = palettes[colorScheme];
+/**
+ * @deprecated Colores fijos del tema con el que abrió la app: no cambian en vivo.
+ * Usa `useTheme()` o `makeStyles()`. Se elimina al terminar la migración.
+ */
+export const colors = themes[initialScheme].colors;

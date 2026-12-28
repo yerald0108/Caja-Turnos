@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { niceCeiling } from '@/domain/chart';
-import { colors, fonts } from '@/theme';
+import { fonts, useTheme } from '@/theme';
 
 export type LineDatum = { label: string; value: number };
 
@@ -17,6 +17,7 @@ const LABEL_HEIGHT = 22;
 const INSET = 10;
 
 export function LineChart({ data, height = 170, formatValue = (value) => String(value) }: Props) {
+  const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const max = niceCeiling(Math.max(0, ...data.map((datum) => datum.value)));
   const plotHeight = height - TOP - LABEL_HEIGHT;

@@ -7,11 +7,11 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui/AppText';
 import { haptics } from '@/lib/haptics';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useTheme } from '@/theme';
 import { useKeyboardVisible } from './useKeyboardVisible';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -27,7 +27,42 @@ const ICONS: Record<string, LucideIcon> = {
 const BAR_PADDING = 6;
 const PILL_HEIGHT = 56;
 
+const useStyles = makeStyles(({ colors, shadows }) => ({
+  wrap: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.sm,
+    backgroundColor: colors.background,
+  },
+  bar: {
+    flexDirection: 'row',
+    padding: BAR_PADDING,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.floating,
+  },
+  pill: {
+    position: 'absolute',
+    top: BAR_PADDING,
+    left: BAR_PADDING,
+    height: PILL_HEIGHT,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+  },
+  item: {
+    flex: 1,
+    height: PILL_HEIGHT,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  label: { fontSize: 11, lineHeight: 14, fontWeight: '600' },
+}));
+
 export function FloatingTabBar({ state, descriptors }: TabBarProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardVisible();
@@ -112,36 +147,3 @@ export function FloatingTabBar({ state, descriptors }: TabBarProps) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.sm,
-    backgroundColor: colors.background,
-  },
-  bar: {
-    flexDirection: 'row',
-    padding: BAR_PADDING,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    ...shadows.floating,
-  },
-  pill: {
-    position: 'absolute',
-    top: BAR_PADDING,
-    left: BAR_PADDING,
-    height: PILL_HEIGHT,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-  },
-  item: {
-    flex: 1,
-    height: PILL_HEIGHT,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-  },
-  label: { fontSize: 11, lineHeight: 14, fontWeight: '600' },
-});

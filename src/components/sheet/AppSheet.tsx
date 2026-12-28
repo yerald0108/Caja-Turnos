@@ -5,10 +5,10 @@ import {
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { useCallback, type ReactNode, type Ref } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui/AppText';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
 
 export type AppSheetHandle = BottomSheetModal;
 
@@ -25,6 +25,18 @@ type Props = {
   onDismiss?: () => void;
 };
 
+const useStyles = makeStyles(({ colors }) => ({
+  background: {
+    backgroundColor: colors.background,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+  },
+  handle: { backgroundColor: colors.border, width: 44 },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, gap: spacing.lg },
+  fill: { flex: 1 },
+  title: { marginBottom: spacing.xs },
+}));
+
 export function AppSheet({
   ref,
   title,
@@ -34,6 +46,7 @@ export function AppSheet({
   stackBehavior,
   onDismiss,
 }: Props) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
 
@@ -43,7 +56,7 @@ export function AppSheet({
         {...props}
         appearsOnIndex={0}
         disappearsOnIndex={-1}
-        opacity={0.4}
+        opacity={0.5}
         pressBehavior="close"
       />
     ),
@@ -92,15 +105,3 @@ export function AppSheet({
     </BottomSheetModal>
   );
 }
-
-const styles = StyleSheet.create({
-  background: {
-    backgroundColor: colors.background,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-  },
-  handle: { backgroundColor: colors.border, width: 44 },
-  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, gap: spacing.lg },
-  fill: { flex: 1 },
-  title: { marginBottom: spacing.xs },
-});
