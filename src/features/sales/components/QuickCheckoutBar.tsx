@@ -1,4 +1,4 @@
-import { ArrowRight, QrCode, Trash2 } from 'lucide-react-native';
+import { ArrowRight, Trash2 } from 'lucide-react-native';
 import { View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
@@ -18,7 +18,6 @@ type Props = {
   blocked: boolean;
   saving: boolean;
   onCash: (amount: number) => void;
-  onTransfer: () => void;
   onOpenCart: () => void;
   onDiscard: () => void;
   onHeight: (height: number) => void;
@@ -53,7 +52,6 @@ export function QuickCheckoutBar({
   blocked,
   saving,
   onCash,
-  onTransfer,
   onOpenCart,
   onDiscard,
   onHeight,
@@ -107,28 +105,14 @@ export function QuickCheckoutBar({
         </View>
       )}
 
-      <View style={styles.row}>
-        <Button
-          label="Transferencia"
-          icon={QrCode}
-          variant="secondary"
-          size="md"
-          fullWidth={false}
-          style={styles.flex}
-          disabled={blocked || saving}
-          onPress={onTransfer}
-        />
-        <Button
-          label="Ver venta"
-          trailingIcon={ArrowRight}
-          variant="ghost"
-          size="md"
-          fullWidth={false}
-          style={styles.flex}
-          disabled={saving}
-          onPress={onOpenCart}
-        />
-      </View>
+      <Button
+        label="Ver venta o transferencia"
+        trailingIcon={ArrowRight}
+        variant="secondary"
+        size="md"
+        disabled={saving}
+        onPress={onOpenCart}
+      />
     </View>
   );
 }

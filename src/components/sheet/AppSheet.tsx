@@ -25,6 +25,9 @@ type Props = {
   onDismiss?: () => void;
 };
 
+/** Espacio entre el último botón de una hoja y el borde de la pantalla, sin contar la barra del sistema. */
+const BOTTOM_GAP = spacing.xxxl + spacing.sm;
+
 const useStyles = makeStyles(({ colors }) => ({
   background: {
     backgroundColor: colors.background,
@@ -66,7 +69,7 @@ export function AppSheet({
   const contentStyle = [
     styles.content,
     snapPoints ? styles.fill : null,
-    { paddingBottom: insets.bottom + spacing.xl },
+    { paddingBottom: insets.bottom + BOTTOM_GAP },
   ];
 
   const body = (

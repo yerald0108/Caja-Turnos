@@ -23,6 +23,7 @@ import { useCart } from '@/features/sales/hooks/useCart';
 import { useNow } from '@/features/sales/hooks/useNow';
 import { useCartStore } from '@/features/sales/store/cart.store';
 import { useSettingsStore } from '@/features/settings/store/settings.store';
+import { formatQuantity } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { spacing } from '@/theme';
 import { CartSheet } from './CartSheet';
@@ -30,7 +31,6 @@ import { PausedSalesBar } from './PausedSalesBar';
 import { PresentationPickerSheet } from './PresentationPickerSheet';
 import { ProductGrid } from './ProductGrid';
 import { QuickCheckout } from './QuickCheckout';
-import { SelectionBanner, type Selection } from './SelectionBanner';
 
 export function SellContent({ shift }: { shift: Shift }) {
   const router = useRouter();
@@ -50,10 +50,8 @@ export function SellContent({ shift }: { shift: Shift }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [selected, setSelected] = useState<ProductWithPresentations | null>(null);
-  const [selection, setSelection] = useState<Selection | null>(null);
   /** Alto que ocupa la barra de cobro rápido (0 si no se ve). */
   const [barHeight, setBarHeight] = useState(0);
-  const selectionKey = useRef(0);
   const cartSheet = useRef<AppSheetHandle>(null);
   const pickerSheet = useRef<AppSheetHandle>(null);
 
@@ -129,31 +127,36 @@ export function SellContent({ shift }: { shift: Shift }) {
   const cartCount = lines.length;
   const productIdOf = (presentationId: string) => index.get(presentationId)?.product.id;
 
-  /** Muestra el aviso con la cantidad actual de ese producto en la venta. */
-  const announce = (item: ProductWithPresentations, presentationName: string | null) => {
-    selectionKey.current += 1;
-    setSelection({
-      key: selectionKey.current,
-      productId: item.id,
-      name: item.name,
-      presentation: item.presentations.length > 1 ? presentationName : null,
-    });
-  };
-
-  const quickAdd = (item: ProductWithPresentations) => {
-    const only = item.presentations.length === 1 ? item.presentations[0] : undefined;
-    if (only) {
-      const available =
-        item.stockMilli + creditFor(correction, item.id) - baseQuantityInCart(lines, index, item.id);
-      if (only.baseQuantityMilli <= available || stockPolicy === 'warn') {
-        haptics.press();
-        addLine(only.id, 1000);
-        announce(item, null);
-        return;
-      }
-      haptics.warning();
+  /**
+   * Tocar un producto: con una sola presentación se agrega una unidad a la venta;
+   * con varias se abre la hoja para elegir cuál.
+   */
+  const selectProduct = (item: ProductWithPresentations) => {
+    if (item.presentations.length > 1) {
+      setSelected(item);
+      return;
     }
-    setSelected(item);
+
+    const only = item.presentations[0];
+    if (!only) {
+      return;
+    }
+
+    const available =
+      item.stockMilli + creditFor(correction, item.id) - baseQuantityInCart(lines, index, item.id);
+    if (only.baseQuantityMilli <= available || stockPolicy === 'warn') {
+      haptics.press();
+      addLine(only.id, 1000);
+      return;
+    }
+
+    haptics.warning();
+    toast.warning(
+      item.name,
+      available > 0
+        ? `Solo quedan ${formatQuantity(available)} ${item.baseUnit}`
+        : 'No hay stock disponible',
+    );
   };
 
   /** Quita una unidad de la última presentación agregada de ese producto. */
@@ -164,7 +167,6 @@ export function SellContent({ shift }: { shift: Shift }) {
     }
     haptics.tap();
     setQuantity(line.presentationId, quantityAfterRemovingOne(line.quantityMilli));
-    announce(item, index.get(line.presentationId)?.presentation.name ?? null);
   };
 
   const discardSale = async () => {
@@ -183,7 +185,6 @@ export function SellContent({ shift }: { shift: Shift }) {
 
     try {
       await useCartStore.getState().discardCurrent();
-      setSelection(null);
       toast.info('Venta descartada');
     } catch {
       void notifyDialog({
@@ -270,15 +271,9 @@ export function SellContent({ shift }: { shift: Shift }) {
         empty={empty}
         bottomPadding={cartCount > 0 ? barHeight + spacing.lg : spacing.xxxl}
         unitsInSale={unitsInSale}
-        onOpen={setSelected}
-        onQuickAdd={quickAdd}
+        onSelect={selectProduct}
+        onChooseQuantity={setSelected}
         onRemoveOne={removeOne}
-      />
-
-      <SelectionBanner
-        selection={selection}
-        count={selection ? (unitsInSale.get(selection.productId) ?? 0) : 0}
-        bottomOffset={cartCount > 0 ? barHeight + spacing.sm : spacing.lg}
       />
 
       <QuickCheckout
@@ -303,9 +298,6 @@ export function SellContent({ shift }: { shift: Shift }) {
         onAdd={(presentationId, quantityMilli) => {
           haptics.success();
           addLine(presentationId, quantityMilli);
-          if (selected) {
-            announce(selected, index.get(presentationId)?.presentation.name ?? null);
-          }
         }}
         onDismiss={() => setSelected(null)}
       />

@@ -8,12 +8,12 @@ type Props = {
   items: ProductWithPresentations[];
   header: ReactElement | null;
   empty: ReactElement;
-  /** Espacio al final para que la barra "Ver venta" no tape el último producto. */
+  /** Espacio al final para que la barra de cobro no tape el último producto. */
   bottomPadding: number;
   /** Unidades de cada producto en la venta actual, en milésimas. */
   unitsInSale: ReadonlyMap<string, number>;
-  onOpen: (item: ProductWithPresentations) => void;
-  onQuickAdd: (item: ProductWithPresentations) => void;
+  onSelect: (item: ProductWithPresentations) => void;
+  onChooseQuantity: (item: ProductWithPresentations) => void;
   onRemoveOne: (item: ProductWithPresentations) => void;
 };
 
@@ -23,8 +23,8 @@ export function ProductGrid({
   empty,
   bottomPadding,
   unitsInSale,
-  onOpen,
-  onQuickAdd,
+  onSelect,
+  onChooseQuantity,
   onRemoveOne,
 }: Props) {
   return (
@@ -43,8 +43,8 @@ export function ProductGrid({
         <SaleProductCard
           item={item}
           unitsInSale={unitsInSale.get(item.id) ?? 0}
-          onOpen={() => onOpen(item)}
-          onQuickAdd={() => onQuickAdd(item)}
+          onPress={() => onSelect(item)}
+          onLongPress={() => onChooseQuantity(item)}
           onRemoveOne={() => onRemoveOne(item)}
         />
       )}

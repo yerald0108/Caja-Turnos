@@ -10,7 +10,6 @@ import { useCartStore } from '@/features/sales/store/cart.store';
 import { useSettingsStore } from '@/features/settings/store/settings.store';
 import type { CompletedSale } from '@/services/sale.service';
 import { spacing } from '@/theme';
-import { QrSheet } from './QrSheet';
 import { QuickCheckoutBar } from './QuickCheckoutBar';
 import { SaleDoneSheet } from './SaleDoneSheet';
 
@@ -37,13 +36,8 @@ export function QuickCheckout({
   const stockPolicy = useSettingsStore((state) => state.stockPolicy);
   const { saving, charge } = useChargeSale({ shiftId, onChanged });
 
-  const qrSheet = useRef<AppSheetHandle>(null);
   const doneSheet = useRef<AppSheetHandle>(null);
   const [done, setDone] = useState<CompletedSale | null>(null);
-  /** Venta cobrada por transferencia, a la espera de que termine de cerrarse la hoja del QR. */
-  const pendingDone = useRef<CompletedSale | null>(null);
-  /** Monto que se muestra en la hoja del QR. Se guarda aparte porque la venta se vacía al cobrar. */
-  const [transferAmount, setTransferAmount] = useState(0);
 
   const { totals } = resolved;
   const shortages = useMemo(
@@ -73,19 +67,6 @@ export function QuickCheckout({
     }
   };
 
-  const openTransfer = () => {
-    setTransferAmount(totals.total);
-    qrSheet.current?.present();
-  };
-
-  const confirmTransfer = async () => {
-    const result = await charge('transfer', null);
-    if (result) {
-      pendingDone.current = result;
-      qrSheet.current?.dismiss();
-    }
-  };
-
   return (
     <>
       {empty ? null : (
@@ -99,29 +80,11 @@ export function QuickCheckout({
           onCash={(amount) => {
             void payCash(amount);
           }}
-          onTransfer={openTransfer}
           onOpenCart={onOpenCart}
           onDiscard={onDiscard}
           onHeight={(height) => onHeightChange(height + spacing.sm)}
         />
       )}
-
-      <QrSheet
-        sheetRef={qrSheet}
-        amount={transferAmount}
-        confirmLabel="Confirmar transferencia"
-        confirming={saving}
-        onConfirm={() => {
-          void confirmTransfer();
-        }}
-        onDismiss={() => {
-          const result = pendingDone.current;
-          if (result) {
-            pendingDone.current = null;
-            setDone(result);
-          }
-        }}
-      />
 
       <SaleDoneSheet sheetRef={doneSheet} sale={done} onDismiss={() => setDone(null)} />
     </>

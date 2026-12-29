@@ -5,6 +5,8 @@ import { makeStyles, radius, spacing } from '@/theme';
 type Props = {
   children: ReactNode;
   onPress?: () => void;
+  /** Al mantener presionada la tarjeta. */
+  onLongPress?: () => void;
   padded?: boolean;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
@@ -20,7 +22,14 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
   pressed: { opacity: 0.85 },
 }));
 
-export function Card({ children, onPress, padded = true, style, accessibilityLabel }: Props) {
+export function Card({
+  children,
+  onPress,
+  onLongPress,
+  padded = true,
+  style,
+  accessibilityLabel,
+}: Props) {
   const styles = useStyles();
   const base = [styles.card, padded && styles.padded, style];
 
@@ -30,6 +39,7 @@ export function Card({ children, onPress, padded = true, style, accessibilityLab
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         onPress={onPress}
+        onLongPress={onLongPress}
         style={({ pressed }) => [base, pressed && styles.pressed]}
       >
         {children}

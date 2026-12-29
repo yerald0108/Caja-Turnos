@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { Camera } from 'lucide-react-native';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import type { TransferEvidenceEntry } from '@/domain/models/evidence';
@@ -37,7 +37,25 @@ const useStyles = makeStyles(({ colors }) => ({
 export function TransferEvidenceCarousel({ entries }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const [viewing, setViewing] = useState<string | null>(null);
+  /** Posición, entre las fotos que existen, de la que está abierta. */
+  const [viewing, setViewing] = useState<number | null>(null);
+
+  // Solo las transferencias con foto se pueden abrir y recorrer con las flechas.
+  const photos = useMemo(
+    () =>
+      entries.flatMap((entry) =>
+        entry.photoUri
+          ? [
+              {
+                saleId: entry.saleId,
+                uri: entry.photoUri,
+                caption: `Venta #${entry.number} · ${formatTime(entry.createdAt)} · ${formatCurrency(entry.total)}`,
+              },
+            ]
+          : [],
+      ),
+    [entries],
+  );
 
   if (entries.length === 0) {
     return null;
@@ -57,7 +75,9 @@ export function TransferEvidenceCarousel({ entries }: Props) {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Ver la evidencia de la venta ${item.number}`}
-                onPress={() => setViewing(item.photoUri)}
+                onPress={() =>
+                  setViewing(photos.findIndex((photo) => photo.saleId === item.saleId))
+                }
               >
                 <Image source={{ uri: item.photoUri }} contentFit="cover" style={styles.photo} />
               </Pressable>
@@ -79,7 +99,12 @@ export function TransferEvidenceCarousel({ entries }: Props) {
         )}
       />
 
-      <EvidenceViewer uri={viewing} visible={viewing !== null} onClose={() => setViewing(null)} />
+      <EvidenceViewer
+        photos={photos}
+        index={viewing}
+        onIndexChange={setViewing}
+        onClose={() => setViewing(null)}
+      />
     </View>
   );
 }

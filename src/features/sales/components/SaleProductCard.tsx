@@ -14,10 +14,10 @@ type Props = {
   item: ProductWithPresentations;
   /** Unidades de este producto que hay en la venta actual, en milésimas. 0 si no está. */
   unitsInSale: number;
-  /** Abre la hoja para elegir presentación y cantidad. */
-  onOpen: () => void;
-  /** Botón +: agrega una unidad si hay una sola presentación; si no, abre la hoja. */
-  onQuickAdd: () => void;
+  /** Tocar la tarjeta o el botón +: agrega el producto, o abre las presentaciones si tiene varias. */
+  onPress: () => void;
+  /** Mantener presionada la tarjeta: elegir la presentación y la cantidad a mano. */
+  onLongPress: () => void;
   /** Botón −: quita una unidad de este producto de la venta. */
   onRemoveOne: () => void;
 };
@@ -65,7 +65,7 @@ const useStyles = makeStyles(({ colors, shadows }) => ({
   price: { flex: 1 },
 }));
 
-export function SaleProductCard({ item, unitsInSale, onOpen, onQuickAdd, onRemoveOne }: Props) {
+export function SaleProductCard({ item, unitsInSale, onPress, onLongPress, onRemoveOne }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
   const stockPolicy = useSettingsStore((state) => state.stockPolicy);
@@ -80,7 +80,8 @@ export function SaleProductCard({ item, unitsInSale, onOpen, onQuickAdd, onRemov
   return (
     <Card
       padded={false}
-      onPress={onOpen}
+      onPress={onPress}
+      onLongPress={onLongPress}
       accessibilityLabel={`Vender ${item.name}`}
       style={[styles.card, blocked && styles.dimmed, inSale && styles.inSale]}
     >
@@ -130,7 +131,7 @@ export function SaleProductCard({ item, unitsInSale, onOpen, onQuickAdd, onRemov
             variant="solid"
             size={38}
             disabled={blocked}
-            onPress={onQuickAdd}
+            onPress={onPress}
             accessibilityLabel={`Agregar ${item.name}`}
           />
         </View>

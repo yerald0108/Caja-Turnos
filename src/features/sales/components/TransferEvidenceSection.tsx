@@ -117,7 +117,12 @@ export function TransferEvidenceSection({ saleId, initialUri, editable = true, o
         </View>
       ) : null}
 
-      <EvidenceViewer uri={uri} visible={viewing} onClose={() => setViewing(false)} />
+      <EvidenceViewer
+        photos={uri ? [{ uri }] : []}
+        index={viewing && uri ? 0 : null}
+        onIndexChange={() => undefined}
+        onClose={() => setViewing(false)}
+      />
     </View>
   );
 }
